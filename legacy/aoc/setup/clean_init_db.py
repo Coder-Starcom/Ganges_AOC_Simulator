@@ -1,21 +1,23 @@
-import os
 import re
+import sys
+from pathlib import Path
+
 import sqlalchemy
 from sqlalchemy import text
 
-# Strict Production Boundary: Pull target cloud environment string dynamically.
-# Hardcoded fallbacks stripped to prevent credential leaks on public VCS commits.
-NEON_DB_URI = os.getenv("DATABASE_URL")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "Deployment aborted to safeguard system state."
-    )
+from database.config import require_database_url
 
+NEON_DB_URI = require_database_url()
 engine = sqlalchemy.create_engine(NEON_DB_URI)
 
-def build_relational_schema_from_file(file_path="../data/schema.sql"):
+DEFAULT_SCHEMA_PATH = PROJECT_ROOT / "database" / "schema.sql"
+
+def build_relational_schema_from_file(file_path=None):
+    file_path = str(file_path or DEFAULT_SCHEMA_PATH)
     print("🚀 Initializing Ganges International Quant Operational Network Database Rebuild...")
     
     if not os.path.exists(file_path):

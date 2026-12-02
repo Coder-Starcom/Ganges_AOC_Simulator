@@ -1,0 +1,107 @@
+{
+  "dataset": "ganges_airport_raw",
+  "findings": {
+    "airports": [
+      {
+        "code": "AIRPORT_CONFIG_COVERAGE",
+        "count": 0,
+        "examples": [],
+        "message": "airports_config.json partitions all 150 nodes into 50 Indian and 100 international airports.",
+        "severity": "info"
+      },
+      {
+        "code": "AIRPORT_SUMMARY",
+        "count": 0,
+        "examples": [],
+        "message": "150 unique airports across 49 countries.",
+        "severity": "info"
+      }
+    ],
+    "flights": [
+      {
+        "code": "FLIGHT_PROVENANCE_SYNTHETIC",
+        "count": 13815,
+        "examples": [],
+        "message": "The flight file is classified as a synthetic schedule (no provenance metadata supplied). Evidence: every flight uses seat_capacity=180; every flight starts with identical seats_available; all departures fall in a single hour (06:00 UTC); all departures span 6.03 days.",
+        "severity": "warning"
+      },
+      {
+        "code": "FLIGHT_SUMMARY",
+        "count": 0,
+        "examples": [],
+        "message": "13815 flights, 3270 directed pairs, 2026-05-21T06:10:00+00:00 to 2026-05-27T06:50:00+00:00, implied speed 144.8\u2013864.8 km/h.",
+        "severity": "info"
+      }
+    ],
+    "routes": [
+      {
+        "code": "ROUTE_DISTANCE_CONSISTENCY",
+        "count": 0,
+        "examples": [],
+        "message": "All 3276 route distances match Haversine within 1 km (max error 0.0050 km).",
+        "severity": "info"
+      },
+      {
+        "code": "ROUTE_DIRECTIONALITY",
+        "count": 0,
+        "examples": [],
+        "message": "3276 directed edges; 0 have no reciprocal edge. The dataset is therefore a directed graph, not a symmetric distance table.",
+        "severity": "info"
+      },
+      {
+        "code": "ROUTE_SUMMARY",
+        "count": 0,
+        "examples": [],
+        "message": "3276 directed route edges.",
+        "severity": "info"
+      }
+    ],
+    "schema": [
+      {
+        "code": "SCHEMA_TABLES",
+        "count": 0,
+        "examples": [],
+        "message": "Schema defines all 7 expected tables: aircraft_fleet, airports, bookings, flight_instances, routes, tickets, users.",
+        "severity": "info"
+      },
+      {
+        "code": "SCHEMA_DESTRUCTIVE_TEARDOWN",
+        "count": 0,
+        "examples": [],
+        "message": "schema.sql starts with DROP TABLE statements; running it rebuilds (and destroys) the live schema. It was preserved verbatim and must not be run against an existing database without a backup.",
+        "severity": "warning"
+      },
+      {
+        "code": "SCHEMA_FOREIGN_KEYS",
+        "count": 0,
+        "examples": [],
+        "message": "Schema declares 7 foreign-key references.",
+        "severity": "info"
+      }
+    ]
+  },
+  "processed_files": [
+    "network_airports.csv",
+    "network_routes.csv",
+    "flights_validated.csv"
+  ],
+  "provenance": {
+    "evidence": [
+      "All 13,815 flights use the same 180-seat aircraft and start with 180 seats available.",
+      "Every departure timestamp falls in the 06:00 UTC hour.",
+      "The schedule covers seven calendar days (2026-05-21 to 2026-05-27; 6.03 days elapsed) with no seasonal variation.",
+      "Implied cruise speed is tightly clustered around 800 km/h, consistent with duration = distance / 800.",
+      "Aircraft model labels (Boeing 737 MAX 9, Boeing 787-9, Airbus A320neo) do not match the four aircraft in the SQL fleet seed."
+    ],
+    "statement": "The staged flight file is classified as a synthetic schedule. No provenance metadata, source feed, airline code or generation script is present in the repository. The classification is based on structural evidence, not on an unverified claim about origin."
+  },
+  "raw_dir": "data\\raw",
+  "stats": {
+    "airports": 150,
+    "errors": 0,
+    "flights": 13815,
+    "infos": 8,
+    "routes": 3276,
+    "warnings": 2
+  }
+}

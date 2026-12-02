@@ -1,18 +1,17 @@
-import os
-import sys
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from datetime import datetime, timezone
 
-# Strict Production Boundary: Pull target cloud environment string dynamically.
-# Hardcoded fallbacks stripped to prevent credential leaks on public VCS commits.
-NEON_DB_URI = os.getenv("DATABASE_URL")
+from database.config import get_database_url
 
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "Topology Engine initialization aborted to safeguard credentials."
-    )
+NEON_DB_URI = get_database_url()
+
+
+def _require_database_url():
+    if not NEON_DB_URI:
+        raise EnvironmentError(
+            "CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
+            "Topology database access aborted to safeguard credentials."
+        )
 
 
 # --- 2. THE MATHEMATICAL UNION-FIND DATA STRUCTURE ---
@@ -58,6 +57,7 @@ class DisjointSetUnion:
 
 # --- 3. THE LIVE TOPOLOGY ANALYZER ENGINE ---
 def analyze_network_topology():
+    _require_database_url()
     print("\n🧠 Querying active route edges for network topology validation...")
     
     conn = psycopg2.connect(NEON_DB_URI)

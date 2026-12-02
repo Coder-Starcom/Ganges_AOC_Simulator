@@ -1,0 +1,119 @@
+# Data Dictionary
+
+## Raw datasets (`data/raw/`, immutable)
+
+Raw files are preserved byte-for-byte. They are never overwritten by scripts.
+
+### `global_graph_nodes_clean.csv` (150 rows, header row)
+
+| Column | Type | Notes |
+|---|---|---|
+| `airport_code` | text (IATA) | Primary identifier; unique; all 150 also appear in `airports_config.json`. |
+| `name` | text | Airport name. |
+| `city` | text | Served city. |
+| `country` | text | ISO-2 country code. |
+| `latitude` | float | Decimal degrees; validated to [-90, 90]. |
+| `longitude` | float | Decimal degrees; validated to [-180, 180]. |
+| `network_tier` | text | Narrative classification (e.g. `Premium Global Hub`); not used by the simulator. |
+
+### `airports_config.json`
+
+Reference partition of the 150 nodes into `indian_airports` (50) and
+`international_airports` (100). It contains identifiers only, not coordinates or demand.
+
+### `staged_airports.csv` (150 rows, **no header**)
+
+Column order: `airport_code, name, city, country, latitude, longitude,
+landing_fee_inr, turnaround_fee_inr, base_ground_turnaround_minutes, is_operational`.
+
+The fee and turnaround values are defaults applied by the legacy seeding script, not
+airport-specific real tariffs.
+
+### `staged_routes.csv` (3,276 rows, **no header**)
+
+Column order: `source_airport, target_airport, distance_km`.
+
+Every directed edge has a reciprocal edge. Distances match Haversine great-circle
+distance within 0.005 km. The route set was randomly thinned by the legacy `add_routes.py`
+generator; it is a synthetic network, not a published route map.
+
+### `staged_flights.csv` (13,815 rows, **no header**)
+
+Column order: `origin, destination, departure_timestamp, arrival_timestamp,
+aircraft_model, seat_capacity, seats_available`.
+
+- Timestamps are ISO-8601 with `+00:00` (UTC).
+- `seat_capacity` and `seats_available` are both 180 in every row.
+- The file is classified as a **synthetic schedule**; see
+  [`DATA_VALIDATION.md`](DATA_VALIDATION.md).
+- It is a reference schedule for later flight-operations milestones. Milestone 2 does
+  not treat these flights as confirmed bookings.
+
+### `database/schema.sql`
+
+PostgreSQL DDL for seven tables. It starts with `DROP TABLE` statements and is intended
+for a controlled rebuild, not for migrating a live database.
+
+## Processed datasets (`data/processed/`)
+
+Produced by `python scripts/validate_data.py`; safe to regenerate.
+
+| File | Granularity | Key columns |
+|---|---|---|
+| `network_airports.csv` | one row per airport | `airport_code, name, city, country, latitude, longitude, network_tier, landing_fee_inr, turnaround_fee_inr, base_ground_turnaround_minutes, is_operational` |
+| `network_routes.csv` | one row per directed edge | `source_airport, target_airport, distance_km, calculated_distance_km, distance_difference_km` |
+| `flights_validated.csv` | one row per staged flight | `origin, destination, departure_timestamp, arrival_timestamp, aircraft_model, seat_capacity, seats_available, duration_hours, route_distance_km, implied_speed_kmh` |
+| `validation_report.json` | findings | deterministic machine-readable report |
+| `validation_report.md` | findings | human-readable version |
+
+The simulator loads `network_airports.csv` and `network_routes.csv` only.
+
+## Scenario files (`data/scenarios/*.json`)
+
+A scenario is a validated JSON object. All values are synthetic and illustrative; they
+are **not** observed passenger counts.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `scenario_id` | string | Stable identifier used in output paths. |
+| `name` | string | Human label. |
+| `description` | string | Assumptions and intent. |
+| `simulation.start_time` | ISO-8601 with timezone | Simulation clock start. |
+| `simulation.duration_hours` | positive int | Total simulated duration. |
+| `simulation.time_step_minutes` | positive int | Tick size; must divide the duration exactly. |
+| `random_seed` | int | Base seed for independent RNG streams. |
+| `demand_intensity` | positive float | Global multiplier on every route rate. |
+| `willingness_to_pay_scale` | positive float | Multiplier on category WTP distributions. |
+| `price_sensitivity_scale` | positive float | Multiplier on category price sensitivity. |
+| `routes` | array | `{origin, destination, base_daily_rate}`; rate is synthetic requests/day per route. |
+| `category_proportions` | object | Shares for `leisure`, `business`, `early_booker`, `late_booker`, `connecting`; must sum to 1. |
+| `time_of_day_multipliers` | 24 positive floats | Intraday shape; mean should be 1.0. |
+| `day_of_week_multipliers` | 7 positive floats | Monday→Sunday shape; mean should be 1.0. |
+| `lead_time_multipliers` | object | Bucket → multiplier for time remaining before departure. |
+
+## Simulation output (`data/processed/scenario_runs/<scenario>_seed<seed>/`)
+
+| File | Contents |
+|---|---|
+| `passengers.csv` | One row per passenger demand request, including category, WTP, booking time, preferred departure, baggage, connection flag, status and generation metadata. |
+| `summary.json` | Run config, totals, demand by route/category/interval/travel date, WTP statistics, unserved count. |
+| `demand_by_route.csv` | Requests per origin→destination. |
+| `demand_by_category.csv` | Requests and share per category. |
+| `demand_by_interval.csv` | Requests per simulation time interval. |
+| `demand_by_travel_date.csv` | Requests per requested travel date. |
+| `run_config.json` | Exact resolved scenario configuration and seed. |
+
+## Database schema (`database/schema.sql`)
+
+| Table | Purpose | Key relationships |
+|---|---|---|
+| `airports` | Network nodes, coordinates, fees, turnaround time. | PK `airport_code`. |
+| `aircraft_fleet` | Aircraft capacity and operating cost parameters. | PK `aircraft_id`. |
+| `routes` | Directed route edges and distance. | FKs to `airports`; unique `(source_airport, target_airport)`. |
+| `flight_instances` | Dated flight instances and remaining seat liquidity. | FKs to `routes`, `aircraft_fleet`; check constraints on timeline and non-negative seats. |
+| `users` | Legacy synthetic booking profiles. | PK `user_id`. |
+| `bookings` | Legacy booking header and simulated fuel multiplier. | FK to `users`. |
+| `tickets` | Legacy ticket ledger with unique flight/seat pair. | FKs to `bookings`, `flight_instances`. |
+
+The transactional booking schema is retained for Milestone 1 compatibility. It is not
+used by the new demand generator and is not modified by validation.

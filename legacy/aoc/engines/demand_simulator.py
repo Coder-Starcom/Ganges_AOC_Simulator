@@ -1,26 +1,30 @@
-import os
-import sys
-import time
 import random
+import time
+
 import psycopg2
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-# Maintain relative module paths for importing your core engines
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from database.config import get_database_url
+from legacy.aoc.engines.stress_test_bookings import (
+    SIMULATION_USERS,
+    execute_atomic_booking,
+    init_connection_pool,
+)
 
-# Strict Production Boundary: Enforce check on system variable to catch credential bugs early
-NEON_DB_URI = os.getenv("DATABASE_URL")
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "Concurrency simulator aborted to prevent runtime connection failure."
-    )
+NEON_DB_URI = get_database_url()
 
-from stress_test_bookings import execute_atomic_booking, SIMULATION_USERS
+
+def _require_database_url():
+    if not NEON_DB_URI:
+        raise EnvironmentError(
+            "CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
+            "Concurrency simulator aborted to prevent runtime connection failure."
+        )
 
 def fetch_valid_flights():
     """Quick helper to poll available flight inventory dynamically using the current timestamp."""
+    _require_database_url()
     try:
         conn = psycopg2.connect(NEON_DB_URI)
         cursor = conn.cursor()
@@ -65,6 +69,8 @@ def fire_single_transaction(worker_id, flight_pool):
         return 'EXCEPTION'
 
 def run_overclocked_simulator():
+    _require_database_url()
+    init_connection_pool()
     print("=" * 60)
     print("🚀 GANGES INTERNATIONAL | OVERCLOCKED CONCURRENCY CANNON")
     print("🔥 PHASE 1: PARALLEL HYPER-BLAST MODE (Simultaneous Thread Pool)")

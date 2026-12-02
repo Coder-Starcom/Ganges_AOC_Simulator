@@ -7,15 +7,20 @@ import psycopg2
 from psycopg2.extras import RealDictCursor
 
 # Maintain relative module paths safely across execution contexts
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
-# Strict Production Boundary Imports
-from engines.pathfinder import NEON_DB_URI, compute_edge_weights
-from engines.topology import analyze_network_topology
+# Loads .env once and keeps credentials out of source control.
+from database.config import get_database_url
+
+# Retained legacy AOC engines (booking stress, pathfinding, topology).
+from legacy.aoc.engines.pathfinder import NEON_DB_URI, compute_edge_weights
+from legacy.aoc.engines.topology import analyze_network_topology
 
 # --- 1. INDUSTRIAL STYLING CONFIGURATION ---
 st.set_page_config(
-    page_title="GI Aviation: Enterprise AOC Simulator",
+    page_title="Ganges Airport — Build, Operate & Optimise",
     page_icon="✈️",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -35,8 +40,8 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# Import the clean decoupled view sub-modules
-from views import (
+# Import the retained dashboard view sub-modules
+from legacy.aoc.views import (
     tab_tactical_radar,
     tab_executive_pl,
     tab_irops_ledger,
@@ -93,8 +98,8 @@ if st.sidebar.button("🔄 Force Interface Refresh", use_container_width=True):
 st.sidebar.caption("🔒 Secured Neon Node Sync Active.")
 
 # --- 4. APP HEADER ---
-st.markdown('<div class="main-header">✈️ GANGES INTERNATIONAL | ENTERPRISE AOC SIMULATOR</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Operations Research, Asset Liquidity Depletion, & Live Network Capacity Dispatch Matrix</div>', unsafe_allow_html=True)
+st.markdown('<div class="main-header">✈️ GANGES AIRPORT | BUILD, OPERATE &amp; OPTIMISE</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Airport simulation research lab · Retained AOC operations dashboard (legacy module)</div>', unsafe_allow_html=True)
 
 # Build Tab Layout Navigation Container
 t1, t2, t3, t4 = st.tabs([

@@ -1,22 +1,22 @@
-import os
 import math
 import random
+import sys
+from pathlib import Path
+
 import psycopg2
 import psycopg2.extras
 import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta, timezone
 
-# --- 1. CONFIGURATION AND CLOUD URI PARSING ---
-# Strict Production Boundary: Pull target cloud environment string dynamically.
-# Hardcoded fallbacks stripped to prevent credential leaks on public VCS commits.
-NEON_DB_URI = os.getenv("DATABASE_URL")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "Data pipeline pipeline initialization aborted to safeguard credentials."
-    )
+from database.config import require_database_url
+
+# --- 1. CONFIGURATION AND CLOUD URI PARSING ---
+NEON_DB_URI = require_database_url()
 
 
 # --- 2. ADVANCED GEODETIC GEOMETRY CALCULATION ---
@@ -37,10 +37,11 @@ def calculate_haversine(lat1, lon1, lat2, lon2):
 def run_pipeline():
     print("🛫 Initializing Re-Engineered Quantitative Simulator Data Pipeline...")
     
-    # Standardizing paths assuming execution from inside a scripts/ directory
-    source_nodes_path = "../data/global_graph_nodes_clean.csv"
-    staged_airports_path = "../data/staged_airports.csv"
-    staged_routes_path = "../data/staged_routes.csv"
+    # Read immutable raw data; write regenerated staging to data/processed.
+    source_nodes_path = PROJECT_ROOT / "data" / "raw" / "global_graph_nodes_clean.csv"
+    staged_airports_path = PROJECT_ROOT / "data" / "processed" / "regenerated_airports.csv"
+    staged_routes_path = PROJECT_ROOT / "data" / "processed" / "regenerated_routes.csv"
+    staged_airports_path.parent.mkdir(parents=True, exist_ok=True)
 
     try:
         df_nodes = pd.read_csv(source_nodes_path)

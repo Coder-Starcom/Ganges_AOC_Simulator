@@ -1,0 +1,146 @@
+# Architecture
+
+## Design goals
+
+1. The simulation is deterministic and independent of wall-clock time, Streamlit and
+   PostgreSQL.
+2. Data is immutable at the source; validation produces separate processed artefacts.
+3. The retained airline dashboard keeps working, but its booking engine is isolated.
+4. Modules are added only when a milestone needs them. There is no microservice layer.
+
+## Layers
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ presentation: app.py + legacy/aoc/views (Streamlit, legacy)   │
+├──────────────────────────────────────────────────────────────┤
+│ orchestration: scripts/run_scenario.py                        │
+├──────────────────────────────────────────────────────────────┤
+│ simulation: simulation/ (pure Python + numpy, no DB/UI)       │
+│   core/        clock, deterministic event queue, RNG streams  │
+│   airport/     validated network graph                        │
+│   passengers/  typed passenger models, categories, demand     │
+├──────────────────────────────────────────────────────────────┤
+│ data: data/raw (immutable) → validation → data/processed      │
+├──────────────────────────────────────────────────────────────┤
+│ persistence: database/ (schema, config) + legacy/aoc/setup    │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Dependency rule: arrows point downward only. `simulation/` imports nothing from
+`legacy/`, `database/`, `scripts/` or `app.py`. The database/config module is never
+imported by simulation modules.
+
+## Simulation modules
+
+### `simulation/core/clock.py`
+
+`SimulationClock` owns simulation time and lifecycle. It is created from a
+`SimulationConfig` (start time, total duration, time step) and supports
+`advance`, `pause`, `resume`, `reset`, `is_complete`, and explicit
+serialisation (`to_dict` / `from_dict`). It never calls `datetime.now()`.
+
+`iter_steps()` yields `(step_index, step_start, step_end)` windows in ascending order so
+generators process time deterministically. A step must divide the duration exactly.
+
+### `simulation/core/events.py`
+
+`EventQueue` is a deterministic priority queue ordered by `(time, priority,
+insertion_sequence)`. It provides a stable ordering when two events share a timestamp
+and priority, which is the foundation for reproducible event-driven extensions
+(queues, gates, boarding) in later milestones.
+
+### `simulation/core/rng.py`
+
+`RandomStreams` derives independent `numpy.random.Generator` streams from one seed using
+`SeedSequence.spawn`. No module uses global `random` state. The scenario seed plus config
+therefore fully controls every draw.
+
+### `simulation/airport/network.py`
+
+`AirportNetwork` is loaded from validated processed files
+(`data/processed/network_airports.csv`, `network_routes.csv`). It provides airport lookup,
+route lookup and a bounded connection search (`find_connection`) used to give connecting
+passengers a feasible candidate itinerary. It has no database dependency.
+
+### `simulation/passengers/models.py`
+
+Typed, validated dataclasses:
+
+- `PassengerCategory` — Leisure, Business, Early booker, Late booker, Connecting.
+- `PassengerStatus` — `DEMAND_REQUESTED`, `ITINERARY_AVAILABLE`, `UNSERVED`.
+- `GenerationMetadata` — scenario, seed, sequence, tick, demand rate.
+- `ItineraryLeg` / `CandidateItinerary` — basic demand-request itinerary representation.
+- `Passenger` — the complete passenger entity with explicit `__post_init__` validation.
+
+Validation rejects empty/unknown airport codes, identical origin and destination,
+non-positive willingness to pay, naive datetimes, and bookings after departure.
+
+### `simulation/passengers/categories.py`
+
+Each category has a behavioural `CategoryProfile`: willingness-to-pay distribution,
+price sensitivity, schedule flexibility, baggage probability, connection requirement,
+booking lead-time buckets and preferred departure hours. These are parameters, not
+labels; they change the generated values and the candidate itinerary.
+
+### `simulation/passengers/generator.py`
+
+`PassengerDemandGenerator` advances with the clock and performs a tick-based Poisson
+arrival process per active route and category:
+
+```text
+N(t) ~ Poisson(lambda_route * category_share * intensity
+               * time_of_day_multiplier(t) * day_of_week_multiplier(t) * delta_t_days)
+```
+
+For each arrival it samples the category's lead time (time remaining before departure,
+weighted by scenario multipliers), preferred departure hour, willingness to pay, baggage
+and a candidate itinerary where one exists. Requests are then sorted by
+`(booking_time, route, category, sequence)` and assigned stable passenger IDs, so the
+same seed and config produce byte-identical records.
+
+A demand request is **not** a booking. Milestone 2 stops at the request/status stage;
+revenue management, check-in, security, queues and boarding belong to later milestones.
+
+### `simulation/scenario.py`
+
+`Scenario` is a validated JSON configuration: simulation start/duration/step, seed,
+intensity, active routes with synthetic daily demand rates, category proportions,
+willingness-to-pay scale, time-of-day multipliers, day-of-week multipliers and lead-time
+multipliers. `Scenario.load` raises `ScenarioValidationError` with all problems listed.
+
+### `simulation/runner.py`
+
+`run_scenario(scenario, seed_override=None)` generates passengers, computes summaries and
+returns a `ScenarioRun` object. `write_run` persists `passengers.csv`, `summary.json` and
+grouped demand CSVs. The runner contains no printing and no wall-clock logic, so it is
+safe to call from tests or later experiments.
+
+## Retained legacy layer
+
+`legacy/aoc/engines/pathfinder.py` and `topology.py` retain the airline graph algorithms.
+They now resolve `DATABASE_URL` through `database/config.py` and raise only when a
+database function is actually called, so importing them is safe.
+
+`legacy/aoc/engines/stress_test_bookings.py` and `demand_simulator.py` retain the
+high-concurrency booking stress tool. This is deliberately separate from the passenger
+demand simulator: one tests PostgreSQL transaction safety, the other generates synthetic
+demand.
+
+## Interfaces
+
+| Caller | Interface | Guarantee |
+|---|---|---|
+| CLI/tests | `Scenario.load(path)` | validated scenario or descriptive exception |
+| CLI/tests | `run_scenario(scenario, seed)` | deterministic `ScenarioRun` |
+| data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
+| legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
+| legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
+
+## Extension points for later milestones
+
+- `simulation/airport/` — facilities, gates, capacity and construction state.
+- `simulation/operations/` — flight schedules, check-in/security queues, boarding.
+- `simulation/economics/` — validated cost model and investment accounting.
+- `optimisation/` — allocation policies, baselines and experiments.
+- `frontend/airport_builder/` — the interactive game, built only after the engine works.

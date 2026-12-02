@@ -1,16 +1,16 @@
-import os
+import sys
+from pathlib import Path
+
 import psycopg2
 from psycopg2.extras import execute_values
 
-# Strict Production Boundary: Pull target cloud environment string dynamically.
-# Hardcoded fallbacks stripped to prevent credential leaks on public VCS commits.
-NEON_DB_URI = os.getenv("DATABASE_URL")
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "User seeding initialization aborted to safeguard credentials."
-    )
+from database.config import require_database_url
+
+NEON_DB_URI = require_database_url()
 
 
 def seed_synthetic_profiles():

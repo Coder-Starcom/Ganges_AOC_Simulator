@@ -1,19 +1,22 @@
-import os
-import sys
 import math
-import psycopg2
-from psycopg2.extras import RealDictCursor
 from datetime import datetime, timezone, timedelta
 
-# Strict Production Boundary: Pull target cloud environment string dynamically.
-# Hardcoded fallbacks stripped to prevent credential leaks on public VCS commits.
-NEON_DB_URI = os.getenv("DATABASE_URL")
+import psycopg2
+from psycopg2.extras import RealDictCursor
 
-if not NEON_DB_URI:
-    raise EnvironmentError(
-        "❌ CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
-        "Pathfinder initialization aborted to safeguard credentials."
-    )
+from database.config import get_database_url
+
+# Resolved lazily after `.env` has been loaded. Importing this module does not
+# require a database connection, which keeps the pure pricing helpers testable.
+NEON_DB_URI = get_database_url()
+
+
+def _require_database_url():
+    if not NEON_DB_URI:
+        raise EnvironmentError(
+            "CRITICAL CONFIGURATION FAULT: The 'DATABASE_URL' environment variable is unassigned. "
+            "Pathfinder database access aborted to safeguard credentials."
+        )
 
 
 # --- 2. THE QUANTITATIVE COST ENGINE ---
@@ -79,6 +82,7 @@ def compute_edge_weights(flight, fuel_multiplier=1.00):
 
 # --- 3. THE TIME-DEPENDENT GRAPH PATHFINDER ---
 def find_optimal_itineraries(origin, destination, search_start_time):
+    _require_database_url()
     print(f"\n🧠 Querying routing paths: {origin} ➔ {destination}...")
     
     conn = psycopg2.connect(NEON_DB_URI)

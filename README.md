@@ -1,108 +1,112 @@
-# Ganges International Airline Operations Center (AOC) Simulator ✈️💼
+# Ganges Airport — Build, Operate & Optimise
 
-A high-concurrency, data-driven Enterprise Airline Operations Center simulation engine. This platform models a live command dashboard used by commercial air carriers to optimize asset yield, route networks, and manage transactional state-mutations during systemic irregular operations (IROPS).
+An airport management game and a mathematically grounded simulation/optimisation
+research framework. The long-term question is:
 
-### 🌐 Live Production Application
+> How can airports allocate infrastructure resources to handle changing passenger
+> demand while controlling operating costs and passenger waiting times?
 
-👉 **[INSERT YOUR STREAMLIT COMMUNITY CLOUD URL HERE]**
+The project is built in nine milestones. **Milestone 1** (repository audit, data
+validation, architecture) is the current foundation; **Milestone 2** adds the
+deterministic passenger-demand engine.
 
----
-
-## 🧭 The High-Concept Architecture
-
-To keep this project grounded: a production-grade commercial airline infrastructure requires hundreds of engineers and decades of investment. This simulator implements **~25% of a full-scale AOC ecosystem**, focusing 100% of its resources on the most complex engineering challenge: the **analytical data and transaction logic brain**.
-
-The system completely decouples the visual presentation layer from the transactional mutation engine using a serverless cloud data topology:
-
-- **Frontend Dashboard (Streamlit Cloud):** A real-time executive cockpit displaying fleet telemetry, live P&L data, and pathfinding routing analytics.
-- **Background Mutation Engine (Local Python Workers):** A multi-threaded simulation pipeline that floods the database with chaotic, concurrent booking queries to mimic consumer demand spikes.
-- **Central Database Layer (Neon Serverless PostgreSQL):** A fully transactional relational schema enforcing strict ACID compliance.
-
----
-
-## 🛠️ Systemic Features & Tab Layout
-
-### 📡 Tab 1: Live Tactical Radar
-
-- **Chronological Gate-Lock Pinning:** Dynamically filters and pulls up imminent flights (`WHERE departure_timestamp >= NOW()`).
-- **Real-Time Aviation Metrics:** Computes **Available Seat Kilometers (ASK)**, **Revenue Passenger Kilometers (RPK)**, and asset **Load Factors** on the fly.
-- **🔴 High Leakage Alarm:** A programmatic alert that highlights flights operating under 35% capacity, signaling operators to enact immediate pricing or route consolidation maneuvers.
-
-### 📊 Tab 2: Executive P&L Cockpit
-
-- **Yield Viability Matrix:** Evaluates corporate financial health by tracking the live spread between **Revenue per Available Seat Kilometer (RASK)** and **Cost per Available Seat Kilometer (CASK)**.
-- **Dynamic Jet Fuel Multiplier:** An interactive scenario simulator that dynamically scales variable cost curves, allowing executives to stress-test profit margins and cash runway against fuel price volatility.
-- **High-Performance Plotly Grid:** Dense data visualizations analyzing aircraft model efficiency and carbon taxation liabilities.
-
-### 🚨 Tab 3: IROPS & Goodwill Ledger
-
-- **Deterministic Chaos Simulator:** Allows operators to trigger a systemic weather blockade, completely pruning a major hub node (e.g., Cairo CAI or Amman AMM) from the active graph topology.
-- **Downstream Disruption Evaluator:** Calculates real-time cascading flight delays, regulatory financial penalties, and tracks crew legality metrics against mandatory **Legal Duty Ceiling** thresholds.
-- **Concurrency Stress Injector:** Provides a diagnostic control to fire 100 simultaneous seat-booking queries via a `ThreadPoolExecutor`.
-- **ACID Safety Proof:** Demonstrates row-level transaction safety using explicit `SELECT ... FOR UPDATE` syntax to eradicate dirty reads and double-bookings during extreme data traffic.
-
-### 🎯 Tab 4: Strategic Playbook Analyst
-
-- **Time-Dependent Graph Search Router:** A custom graph traversal engine that evaluates paths across network nodes while enforcing strict temporal boundaries.
-- **Turnaround Buffer Validation:** A constraint layer ensuring that Leg 2 cannot be booked unless its departure timestamp accounts for Leg 1's arrival plus a mandatory 45-minute ground turnaround and baggage transfer window.
-- **Multi-Objective Persona Selection:** Automatically optimizes paths across three distinct operational modes:
-  - 🟢 **Leisure:** Optimizes for minimum total ticket price.
-  - 🔵 **Business:** Optimizes for minimum total temporal duration.
-  - 🟣 **Logistics:** Optimizes for minimum physical distance to reduce fleet engine wear.
-
----
-
-## 📁 Repository Structure
+## Repository layout
 
 ```text
-DB_Project/
-├── setup/                      # Database schema initialization & seeding assets
-├── engines/                    # Core pathfinding, simulation, and lock logic
-├── data/                       # Structured CSV datasets and configuration JSONs
-├── research/                   # Exploratory notebooks and ad-hoc query tests
-├── app.py                      # Main Streamlit Production UI Entrypoint
-├── Cost.md                     # Aviation unit economics documentation
-├── requirements.txt            # Package manifest configuration
-└── README.md                   # System presentation documentation
+GANGES_AIRPORT/
+├── app.py                     # Streamlit entrypoint (retained AOC dashboard)
+├── README.md
+├── progress.md                # canonical progress log
+├── requirements.txt
+├── Cost.md                    # legacy unit-economics reference
+├── data/
+│   ├── raw/                   # immutable original datasets
+│   ├── processed/             # headed/validated copies + validation reports
+│   └── scenarios/             # reproducible scenario configuration
+├── simulation/                # database- and frontend-independent simulation core
+│   ├── core/                  # clock, event ordering, random streams
+│   ├── passengers/            # passenger models, categories, demand generation
+│   └── airport/               # validated airport/route network
+├── scripts/                   # validation and scenario CLIs
+├── database/                  # PostgreSQL schema, config, migrations
+├── legacy/aoc/                # retained airline booking/pathfinding dashboard
+├── research/                  # EDA, database inspection, experiment workspace
+├── tests/
+│   ├── simulation/
+│   └── integration/
+└── docs/                      # architecture, data dictionary, validation, migration
 ```
 
----
+`optimisation/`, `frontend/` and the remaining research folders are reserved for later
+milestones and are intentionally not filled with placeholder code.
 
-## 🚀 Local Quickstart Guide
+## Quickstart
 
-### 1. Install Dependencies
-
-Ensure you are using Python 3.10+ and run:
+Requirements: Python 3.10+ (tested on 3.12.9) and, for the retained dashboard, a
+PostgreSQL database.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+cp .env.example .env            # create this locally; never commit .env
 ```
 
-### 2. Configure Environment Variables
-
-Create a secure `.env` file in the root directory (this file is explicitly locked out of GitHub tracking via `.gitignore`):
+`.env` must contain (only needed for the legacy dashboard/database tools):
 
 ```text
-DATABASE_URL="postgres://username:password@your-neon-host.neon.tech/dbname?sslmode=require"
+DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require"
 ```
 
-### 3. Initialize the Database Schema
+### Validate the data
 
 ```bash
-python setup/clean_init_db.py
-python setup/add_routes.py
+python scripts/validate_data.py
 ```
 
-### 4. Run the Local Simulation Ecosystem
+This reads `data/raw/` without modifying it and writes cleaned files plus
+`data/processed/validation_report.md` and `.json`.
 
-To simulate real-time transactional load, run the demand simulator in a background terminal:
+### Run the passenger-demand simulator
 
 ```bash
-python engines/demand_simulator.py
+python scripts/run_scenario.py --scenario data/scenarios/normal_demand.json --seed 42
 ```
 
-Then launch the web interface:
+### Run tests
+
+```bash
+python -m pytest -q
+```
+
+### Run the retained AOC dashboard
 
 ```bash
 streamlit run app.py
 ```
+
+The dashboard is legacy functionality retained for its booking-transaction and
+airline-economics logic. It is not the airport-builder game and must not be treated as
+the new simulation engine.
+
+## Data status
+
+The raw flight file is **synthetic** relative to a real airline schedule: there is no
+provenance metadata, all flights use 180 seats, all departures are in the 06:00 UTC hour,
+and duration is consistent with distance / 800 km/h. See
+[`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md). Passenger demand generated by this
+project is likewise explicitly synthetic and documented as such.
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module responsibilities and interfaces
+- [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — every dataset and table
+- [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance
+- [`docs/MIGRATION_MAP.md`](docs/MIGRATION_MAP.md) — what was moved, kept, replaced or retired
+- [`progress.md`](progress.md) — milestone status and decisions
+
+## Development rules
+
+- Raw datasets are immutable; transform into `data/processed/`.
+- Simulation code must not import Streamlit or the database layer.
+- Never commit `.env` or credentials.
+- Do not run `database/schema.sql` against a live database without a backup: it drops
+  and recreates the tables.

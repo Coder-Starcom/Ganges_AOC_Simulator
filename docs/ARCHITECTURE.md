@@ -21,6 +21,7 @@
 │   airport/         validated network graph                    │
 │   passengers/      typed passenger models, demand generation  │
 │   infrastructure/  facilities, construction, economy          │
+│   operations/      arrivals, queues, service, flow metrics     │
 ├──────────────────────────────────────────────────────────────┤
 │ data: data/raw (immutable) → validation → data/processed      │
 ├──────────────────────────────────────────────────────────────┤
@@ -129,15 +130,34 @@ waiting areas are persons held, gates are simultaneous aircraft. Flow code must 
 these as interchangeable. Construction is instantaneous in this milestone; an invalid
 action raises and leaves the previous immutable state unchanged.
 
+### `simulation/operations/`
+
+The Milestone 4 passenger-flow layer. It consumes the M2 passenger population and the
+M3 infrastructure state; it never constructs facilities or changes the budget.
+
+- `flow_config.py` — validated `FlowConfig`: arrival adapter settings, per-facility
+  service-time variability, stage requirements. Service **means** are derived from M3
+  capacity (`60 / capacity_per_hour`), so the facility catalogue stays authoritative.
+- `arrivals.py` — `build_airport_arrivals`: explicit synthetic adapter from demand
+  requests to terminal arrivals (origin filter, configurable offset, horizon handling).
+- `random.py` — independent flow RNG streams derived from a separate seed domain.
+- `flow.py` — `AirportFlowSimulator`, an event-driven FIFO queueing engine with one
+  channel per operational facility unit, explicit `ProcessingState` transitions, a finite
+  post-security area and `BLOCKED_UPSTREAM` handling.
+- `metrics.py` — deterministic summary definitions (waiting time, utilisation, queue
+  length, completion counts, blocking, costs).
+- `runner.py` — `run_flow` / `write_flow_run` orchestration and structured outputs.
+
 ### `simulation/scenario.py`
 
 `Scenario` is a validated JSON configuration: simulation start/duration/step, seed,
 intensity, active routes with synthetic daily demand rates, category proportions,
 willingness-to-pay scale, time-of-day multipliers, day-of-week multipliers, lead-time
-multipliers and an optional `infrastructure` block. `Scenario.load` raises
-`ScenarioValidationError` with all problems listed. Demand-only scenarios remain valid;
-the existing low/normal/peak demand fields were not changed when infrastructure was
-added to `normal_demand.json`.
+multipliers, an optional `infrastructure` block and an optional `flow` block.
+`Scenario.load` raises `ScenarioValidationError` with all problems listed. Demand-only
+scenarios remain valid; the existing low/normal/peak demand fields were not changed when
+infrastructure was added to `normal_demand.json`. Serialisation omits absent optional
+blocks, so M2 demand-only output stays identical.
 
 ### `simulation/runner.py`
 
@@ -166,14 +186,17 @@ demand.
 | CLI/tests | `AirportInfrastructure.from_scenario(scenario, catalog, network)` | initial state, airport grounded in the network |
 | CLI/tests | `AirportInfrastructure.construct/upgrade` | `ActionReceipt`, or error with state unchanged |
 | M4 | `InfrastructureState.capacity/capacity_by_type` | operational capacity in each type's declared unit |
+| CLI/tests | `run_flow(scenario, network, seed)` | deterministic `FlowRun` with summary and passenger records |
+| M5 | `AirportFlowSimulator` results | post-security passengers with timestamps for boarding |
 | data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
 | legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
 | legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
 
 ## Extension points for later milestones
 
-- `simulation/operations/` — passenger flow and queues (M4), flight schedules, gate
-  assignment and boarding (M5).
+- `simulation/operations/` — flight schedules, gate allocation and boarding (M5).
+- `simulation/optimisation` / `optimisation/` — policy comparison and optimisation (M7).
+- `frontend/` + a small API layer — the interactive game (M6).
 - `simulation/infrastructure/` — construction duration and facility condition if a later
   milestone needs them.
 - `optimisation/` — allocation policies, baselines and experiments.

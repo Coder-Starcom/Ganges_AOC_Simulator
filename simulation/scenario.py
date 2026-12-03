@@ -16,6 +16,7 @@ from pathlib import Path
 from simulation.core.clock import ClockConfig
 from simulation.infrastructure.config import InfrastructureConfig
 from simulation.infrastructure.facilities import InfrastructureError
+from simulation.operations.flow_config import FlowConfig, FlowError
 from simulation.passengers.categories import LEAD_TIME_BUCKETS
 from simulation.passengers.models import PassengerCategory
 
@@ -37,9 +38,10 @@ TOP_LEVEL_KEYS = {
     "day_of_week_multipliers",
     "lead_time_multipliers",
     "infrastructure",
+    "flow",
 }
-# Infrastructure is optional so Milestone 2 demand-only scenarios keep working.
-REQUIRED_TOP_LEVEL_KEYS = TOP_LEVEL_KEYS - {"infrastructure"}
+# Infrastructure and flow are optional so earlier demand-only scenarios keep working.
+REQUIRED_TOP_LEVEL_KEYS = TOP_LEVEL_KEYS - {"infrastructure", "flow"}
 SIMULATION_KEYS = {"start_time", "duration_hours", "time_step_minutes"}
 ROUTE_KEYS = {"origin", "destination", "base_daily_rate"}
 
@@ -140,6 +142,7 @@ class Scenario:
     day_of_week_multipliers: tuple[float, ...]
     lead_time_multipliers: dict[str, float]
     infrastructure: InfrastructureConfig | None = None
+    flow: FlowConfig | None = None
 
     def __post_init__(self):
         if not isinstance(self.scenario_id, str) or not SCENARIO_ID_PATTERN.fullmatch(
@@ -158,6 +161,8 @@ class Scenario:
             self.infrastructure, InfrastructureConfig
         ):
             raise ScenarioValidationError("infrastructure must be InfrastructureConfig or None")
+        if self.flow is not None and not isinstance(self.flow, FlowConfig):
+            raise ScenarioValidationError("flow must be FlowConfig or None")
         if isinstance(self.random_seed, bool) or not isinstance(self.random_seed, int):
             raise ScenarioValidationError("random_seed must be an integer")
         if not 0 <= self.random_seed < 2**32:
@@ -259,6 +264,8 @@ class Scenario:
         # output stays identical to Milestone 2.
         if self.infrastructure is not None:
             payload["infrastructure"] = self.infrastructure.to_dict()
+        if self.flow is not None:
+            payload["flow"] = self.flow.to_dict()
         return payload
 
     @classmethod
@@ -343,6 +350,17 @@ class Scenario:
         else:
             infrastructure = None
 
+        raw_flow = data.get("flow")
+        if raw_flow is not None:
+            if not isinstance(raw_flow, dict):
+                raise ScenarioValidationError("flow must be an object")
+            try:
+                flow = FlowConfig.from_dict(raw_flow)
+            except FlowError as exc:
+                raise ScenarioValidationError(f"invalid flow: {exc}") from exc
+        else:
+            flow = None
+
         return cls(
             scenario_id=data["scenario_id"],
             name=data["name"],
@@ -358,6 +376,7 @@ class Scenario:
             day_of_week_multipliers=tuple(dow),
             lead_time_multipliers=dict(lead),
             infrastructure=infrastructure,
+            flow=flow,
         )
 
     @classmethod

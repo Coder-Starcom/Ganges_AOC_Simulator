@@ -28,7 +28,9 @@ def test_expected_directories_and_raw_data_exist():
         "legacy/aoc",
         "scripts",
         "simulation/infrastructure",
+        "simulation/operations",
         "tests/infrastructure",
+        "tests/operations",
         "tests/simulation",
     ]:
         assert (PROJECT_ROOT / relative).is_dir(), relative

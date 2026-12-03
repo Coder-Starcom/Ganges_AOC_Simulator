@@ -5,5 +5,7 @@ __pycache__/
 .pytest_cache/
 .agents/
 data/processed/scenario_runs/
+data/processed/flow_runs/
+data/processed/flow_check/
 data/processed/reproducibility/
 data/processed/regenerated_*.csv

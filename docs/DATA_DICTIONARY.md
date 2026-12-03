@@ -91,6 +91,7 @@ are **not** observed passenger counts.
 | `day_of_week_multipliers` | 7 positive floats | Monday→Sunday shape, normalised to mean 1.0 by the generator. |
 | `lead_time_multipliers` | object | Bucket → relative weight for time remaining before departure. Buckets: `0-1d`, `1-3d`, `3-7d`, `7-14d`, `14-30d`, `30+d`. |
 | `infrastructure` | object or absent | Optional Milestone 3 airport configuration. Absent means the scenario is demand-only. See below. |
+| `flow` | object or absent | Optional Milestone 4 passenger-processing configuration. Absent means the scenario cannot be run through the flow engine. See below. |
 
 ### Scenario `infrastructure` block
 
@@ -101,6 +102,34 @@ are **not** observed passenger counts.
 | `starting_capital_inr` | non-negative float | Cash available for construction and operating costs. |
 | `operating_cost_period_hours` | positive int | Period used for the demo's operating-cost estimate; it does not accrue automatically. |
 | `initial_facilities` | non-empty array | `{facility_type, units}` groups that exist at scenario start; each type may appear once. |
+
+### Scenario `flow` block
+
+| Field | Type | Meaning |
+|---|---|---|
+| `arrivals.mode` | enum | `request_time` (only supported adapter). |
+| `arrivals.offset_mean_minutes` | float | Mean offset from the demand request's booking time; must lie inside the bounds. |
+| `arrivals.offset_sd_minutes` | non-negative float | Standard deviation of the offset. |
+| `arrivals.offset_min_minutes` / `offset_max_minutes` | float | Clipping bounds; min must be below max. |
+| `service_times` | object | Per facility type (`check_in_counter`, `security_lane`) service variability. Means are derived from M3 capacity. |
+| `service_times.*.distribution` | enum | `deterministic` or `lognormal`. |
+| `service_times.*.coefficient_of_variation` | non-negative float | Must be 0 for deterministic and > 0 for lognormal. |
+| `check_in_probability` | float [0, 1] | Probability an admitted passenger requires check-in; one draw is consumed per admitted passenger. |
+| `check_in_if_baggage` | bool | Force check-in for passengers with baggage. |
+| `security_required` | bool | Whether security is a required stage. |
+| `waiting_area_required` | bool | When false, passengers complete without occupying post-security storage. |
+
+## Passenger-flow output (`data/processed/flow_runs/<scenario>_seed<seed>/`)
+
+Generated artefacts, gitignored.
+
+| File | Contents |
+|---|---|
+| `flow_summary.json` | Arrival counts, stage counts, waiting-time statistics, facility utilisation, queue statistics, waiting-area blocking, M3 costs, flow configuration and a SHA-256 flow fingerprint. |
+| `flow_passengers.csv` | One row per admitted passenger: arrival time, check-in/security queue and service timestamps, channel IDs, waits, waiting-area entry, blocking minutes and final state. |
+| `flow_config.json` | Resolved scenario configuration, resolved seed, flow fingerprint and M2 passenger fingerprint. |
+
+Metric definitions are in [`PASSENGER_FLOW.md`](PASSENGER_FLOW.md).
 
 ## Facility catalogue (`data/config/facility_catalog.json`)
 
@@ -163,6 +192,12 @@ example from `python scripts/demo_infrastructure.py --json`.
 | `demand_by_travel_date.csv` | Requests per requested travel date. |
 | `willingness_to_pay_by_category.csv` | WTP min/max/mean/median/quartiles per category. |
 | `run_config.json` | Exact resolved scenario configuration, resolved seed and passenger fingerprint. |
+
+## Flight data (`data/raw/staged_flights.csv`)
+
+The staged timetable is synthetic (see [`DATA_VALIDATION.md`](DATA_VALIDATION.md)) and is
+not used by the demand, infrastructure or flow milestones. Milestone 5 documents its own
+explicit schedule source.
 
 ## Database schema (`database/schema.sql`)
 

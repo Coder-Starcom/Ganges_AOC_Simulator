@@ -284,3 +284,99 @@ python scripts/demo_infrastructure.py --json
 python scripts/run_scenario.py --scenario data/scenarios/normal_demand.json
 python -m pytest -q
 ```
+
+---
+
+## State before Milestone 4 (recorded before implementation)
+
+- `git status` clean at `3432323`; M3 infrastructure model, catalogue and 179 tests in place.
+- Inspected the real M2 passenger schema, scenario loader, clock, RNG streams, network and
+  the M3 infrastructure interfaces before designing flow.
+- M2 demand provides booking and preferred-departure times but no verified airport arrival
+  timetable, so M4 introduces an explicit synthetic arrival adapter rather than inferring
+  departures.
+- Reused the M2 `SimulationClock`, `EventQueue` and scenario-seed convention; no second
+  clock was introduced.
+
+## Milestone 4 outcome — complete
+
+### Delivered
+
+- `simulation/operations/flow_config.py` — validated `FlowConfig` (arrival adapter,
+  per-facility service variability, configurable stage requirements).
+- `simulation/operations/arrivals.py` — documented adapter from M2 requests to airport
+  arrivals: origin filter, seeded offset, start clamping and horizon exclusion counts.
+- `simulation/operations/random.py` — independent flow RNG streams from a separate
+  `SeedSequence([seed, 0x464C4F57])` domain.
+- `simulation/operations/flow.py` — event-driven FIFO queueing engine with one channel per
+  operational facility unit, explicit `ProcessingState` transitions, finite post-security
+  storage and `BLOCKED_UPSTREAM` handling, plus `advance`/`release_waiting_area`.
+- `simulation/operations/metrics.py` — documented deterministic metric definitions.
+- `simulation/operations/runner.py` + `scripts/run_flow.py` — orchestration, CLI and
+  structured outputs.
+- Four flow scenarios: constrained, expanded (identical demand/seed), demand stress and a
+  finite-waiting-area blocking case.
+- `docs/PASSENGER_FLOW.md`; architecture, data dictionary, README and structure tests
+  updated.
+
+### Model and metric definitions
+
+- Check-in/security service mean is `60 / facility capacity` minutes, so M3 capacity is
+  authoritative; the scenario chooses only deterministic or lognormal variability
+  (CV 0.35 check-in, 0.30 security).
+- FIFO queues; ties broken by event time, event priority, then insertion order.
+- Waiting time = service start minus queue entry, only for passengers whose service
+  started before the horizon. Unfinished passengers appear in explicit unresolved counts.
+- Utilisation = busy channel minutes / (units × horizon minutes).
+- Mean queue length is time-weighted; max queue length is the observed maximum.
+- The post-security area is finite storage. When full, the security channel is released
+  and the passenger waits in `BLOCKED_UPSTREAM`; occupancy never exceeds capacity. M4 has
+  no departures, so areas can saturate late in a run; this is reported, not hidden.
+
+### Actual scenario outputs (seed 202, 8h window)
+
+| Scenario | Admitted | Completed | Unresolved | Check-in mean / p95 (min) | Max queue | Utilisation | Blocking events | Flow fingerprint (first 16) |
+|---|---|---|---|---|---|---|---|---|
+| flow_constrained | 525 | 395 | 130 | 8.347 / 38.052 | 132 | 0.5643 | 0 | `3669644f63e0f649` |
+| flow_expanded | 525 | 523 | 2 | 0.008 / 0.0 | 3 | 0.1840 | 0 | `daba5dc51a06137d` |
+| flow_stress | 1,032 | 532 | 500 | 19.936 / 81.795 | 500 | 0.7568 | 0 | `1156562ca607381f` |
+| flow_area_blocked | 525 | 350 | 175 | 0.008 / 0.0 | 3 | 0.1840 | 173 | `fc24402333bb12f9` |
+
+Full fingerprints: constrained `3669644f63e0f649eca4a2bb876dcd303cd5c60ff9850c6a5cc6e958939102bc`,
+expanded `daba5dc51a06137d861376f1256699d6c239610045c0ad1b907594472d7d00b8`,
+stress `1156562ca607381fa011c8056829cab676a63d418364bafabaa422860ef61fe8`,
+area-blocked `fc24402333bb12f9d7e0d4bccbd6727d85653eddd6180ca46a1ed28debd89b0d`.
+
+Capital spent is 0 in every flow run because M4 flow never constructs or charges; the
+horizon operating-cost figure is an estimate (INR 100,000 constrained, 128,800 expanded,
+116,800 area-blocked, 100,000 stress).
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **232 passed in 21.18s** (179 M1–M3 tests +
+  53 M4 unit/integration tests). M1–M3 regression tests all still pass.
+- All four `scripts/run_flow.py` scenarios exit 0 and write
+  `flow_summary.json`, `flow_passengers.csv` and `flow_config.json`.
+- Same scenario + seed twice → summaries identical and both constrained fingerprints
+  `3669644f63e0f649eca4a2bb876dcd303cd5c60ff9850c6a5cc6e958939102bc`.
+- Seed 303 → fingerprint `c803331bae92e78ed90d32955720f4e18efb535a8897e241ae1bee5fc9cb30bb`,
+  521 admitted (vs 525 at seed 202), confirming the seed controls the run.
+- Constrained vs expanded share demand and seed (525 admitted each); expanded check-in
+  mean wait 0.008 min vs 8.347 min and max queue 3 vs 132, while its operating rate is
+  higher (INR 16,100/h vs 12,500/h).
+- `flow_area_blocked`: 173 blocking events, 350/350 occupancy, 0 capacity violations.
+
+### Commit
+
+Milestone 4 implementation commit: `__M4_COMMIT__`.
+
+### Known limitations
+
+- Arrival times are the demand request generation time plus a synthetic offset, not an
+  airport timetable.
+- Service times are synthetic and not calibrated.
+- No boarding, flights, gate assignment or departure (Milestone 5), so the waiting area
+  cannot drain and can block late in a long run.
+- Blocking does not propagate back into check-in; the blocked list is unbounded.
+- No walk times, staff shifts, disruptions, revenue or optimisation.
+- Generated flow outputs are gitignored.

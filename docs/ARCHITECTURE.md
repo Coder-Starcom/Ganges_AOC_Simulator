@@ -22,6 +22,7 @@
 │   passengers/      typed passenger models, demand generation  │
 │   infrastructure/  facilities, construction, economy          │
 │   operations/      arrivals, queues, service, flow metrics     │
+│   flights/         schedule, gate allocation, boarding         │
 ├──────────────────────────────────────────────────────────────┤
 │ data: data/raw (immutable) → validation → data/processed      │
 ├──────────────────────────────────────────────────────────────┤
@@ -148,6 +149,24 @@ M3 infrastructure state; it never constructs facilities or changes the budget.
   length, completion counts, blocking, costs).
 - `runner.py` — `run_flow` / `write_flow_run` orchestration and structured outputs.
 
+### `simulation/flights/`
+
+The Milestone 5 scheduled-flight layer. It consumes the M3 gate inventory and the M4
+post-security population; it never creates gates or changes facility state.
+
+- `schedule.py` — `Flight`, `FlightStatus` and `FlightOperationsConfig`: explicit
+  synthetic schedule, derived boarding start/close, and strict validation (unique IDs,
+  capacity, coherent windows, schedule inside the simulation window).
+- `gates.py` — deterministic greedy gate allocation over operational M3 gates, occupancy
+  intervals, independent conflict detection and gate utilisation.
+- `boarding.py` — destination/window matching, FIFO boarding order, seat limits and the
+  distinct outcomes (`boarded`, `no_scheduled_flight`, `no_gate`, `late_boarding`,
+  `no_seat`, `not_processed`).
+- `runner.py` — `run_flights`, summary construction and structured outputs.
+
+The staged flight file remains unused because it is synthetic and does not align with the
+simulation window; the scenario schedule is the documented source.
+
 ### `simulation/scenario.py`
 
 `Scenario` is a validated JSON configuration: simulation start/duration/step, seed,
@@ -188,15 +207,17 @@ demand.
 | M4 | `InfrastructureState.capacity/capacity_by_type` | operational capacity in each type's declared unit |
 | CLI/tests | `run_flow(scenario, network, seed)` | deterministic `FlowRun` with summary and passenger records |
 | M5 | `AirportFlowSimulator` results | post-security passengers with timestamps for boarding |
+| CLI/tests | `run_flights(scenario, network, seed)` | deterministic `FlightRun` with gate and boarding outcomes |
 | data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
 | legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
 | legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
 
 ## Extension points for later milestones
 
-- `simulation/operations/` — flight schedules, gate allocation and boarding (M5).
 - `simulation/optimisation` / `optimisation/` — policy comparison and optimisation (M7).
 - `frontend/` + a small API layer — the interactive game (M6).
+- `simulation/flights/` — richer gate rules or boarding service times if a later
+  milestone needs them.
 - `simulation/infrastructure/` — construction duration and facility condition if a later
   milestone needs them.
 - `optimisation/` — allocation policies, baselines and experiments.

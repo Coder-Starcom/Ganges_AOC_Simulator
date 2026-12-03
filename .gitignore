@@ -7,5 +7,7 @@ __pycache__/
 data/processed/scenario_runs/
 data/processed/flow_runs/
 data/processed/flow_check/
+data/processed/flight_runs/
+data/processed/flight_check/
 data/processed/reproducibility/
 data/processed/regenerated_*.csv

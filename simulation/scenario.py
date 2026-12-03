@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from simulation.core.clock import ClockConfig
+from simulation.flights.schedule import FlightOperationsConfig, FlightScheduleError
 from simulation.infrastructure.config import InfrastructureConfig
 from simulation.infrastructure.facilities import InfrastructureError
 from simulation.operations.flow_config import FlowConfig, FlowError
@@ -39,9 +40,10 @@ TOP_LEVEL_KEYS = {
     "lead_time_multipliers",
     "infrastructure",
     "flow",
+    "flights",
 }
-# Infrastructure and flow are optional so earlier demand-only scenarios keep working.
-REQUIRED_TOP_LEVEL_KEYS = TOP_LEVEL_KEYS - {"infrastructure", "flow"}
+# Optional blocks keep earlier demand-only scenarios working unchanged.
+REQUIRED_TOP_LEVEL_KEYS = TOP_LEVEL_KEYS - {"infrastructure", "flow", "flights"}
 SIMULATION_KEYS = {"start_time", "duration_hours", "time_step_minutes"}
 ROUTE_KEYS = {"origin", "destination", "base_daily_rate"}
 
@@ -143,6 +145,7 @@ class Scenario:
     lead_time_multipliers: dict[str, float]
     infrastructure: InfrastructureConfig | None = None
     flow: FlowConfig | None = None
+    flights: FlightOperationsConfig | None = None
 
     def __post_init__(self):
         if not isinstance(self.scenario_id, str) or not SCENARIO_ID_PATTERN.fullmatch(
@@ -163,6 +166,12 @@ class Scenario:
             raise ScenarioValidationError("infrastructure must be InfrastructureConfig or None")
         if self.flow is not None and not isinstance(self.flow, FlowConfig):
             raise ScenarioValidationError("flow must be FlowConfig or None")
+        if self.flights is not None and not isinstance(
+            self.flights, FlightOperationsConfig
+        ):
+            raise ScenarioValidationError(
+                "flights must be FlightOperationsConfig or None"
+            )
         if isinstance(self.random_seed, bool) or not isinstance(self.random_seed, int):
             raise ScenarioValidationError("random_seed must be an integer")
         if not 0 <= self.random_seed < 2**32:
@@ -266,6 +275,8 @@ class Scenario:
             payload["infrastructure"] = self.infrastructure.to_dict()
         if self.flow is not None:
             payload["flow"] = self.flow.to_dict()
+        if self.flights is not None:
+            payload["flights"] = self.flights.to_dict()
         return payload
 
     @classmethod
@@ -361,6 +372,17 @@ class Scenario:
         else:
             flow = None
 
+        raw_flights = data.get("flights")
+        if raw_flights is not None:
+            if not isinstance(raw_flights, dict):
+                raise ScenarioValidationError("flights must be an object")
+            try:
+                flights = FlightOperationsConfig.from_dict(raw_flights)
+            except FlightScheduleError as exc:
+                raise ScenarioValidationError(f"invalid flights: {exc}") from exc
+        else:
+            flights = None
+
         return cls(
             scenario_id=data["scenario_id"],
             name=data["name"],
@@ -377,6 +399,7 @@ class Scenario:
             lead_time_multipliers=dict(lead),
             infrastructure=infrastructure,
             flow=flow,
+            flights=flights,
         )
 
     @classmethod

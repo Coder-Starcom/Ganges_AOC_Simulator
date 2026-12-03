@@ -6,13 +6,13 @@ research framework. The long-term question is:
 > How can airports allocate infrastructure resources to handle changing passenger
 > demand while controlling operating costs and passenger waiting times?
 
-The project is built in nine milestones. **Milestones 1–4 are complete**: the repository
-is restructured and validated, a deterministic passenger-demand engine with a
-configurable simulation clock is operational, a single airport has a typed facility
-inventory with validated construction/upgrade actions and capital/operating costs, and
-passengers now flow through finite check-in and security capacity into a finite
-post-security area with explicit queueing and blocking metrics. Milestone 5 (flights,
-gates and boarding) has not started.
+The project is built in nine milestones. **Milestones 1–5 are complete**: the repository
+is restructured and validated; a deterministic passenger-demand engine runs on a
+configurable clock; a single airport has a typed facility inventory with validated
+construction/upgrade actions and capital/operating costs; passengers flow through finite
+check-in and security capacity into a bounded post-security area; and scheduled flights
+receive deterministic gate allocations and board passengers with explicit outcomes.
+Milestone 6 (interactive game) has not started.
 
 ## Repository layout
 
@@ -33,7 +33,8 @@ GANGES_AIRPORT/
 │   ├── passengers/            # passenger models, categories, demand generation
 │   ├── airport/               # validated airport/route network
 │   ├── infrastructure/        # facilities, construction transactions, economy
-│   └── operations/            # arrivals, queues, service, flow metrics
+│   ├── operations/            # arrivals, queues, service, flow metrics
+│   └── flights/               # schedule, gate allocation, boarding
 ├── scripts/                   # validation, scenario and infrastructure CLIs
 ├── database/                  # PostgreSQL schema, config, migrations
 ├── legacy/aoc/                # retained airline booking/pathfinding dashboard
@@ -42,6 +43,7 @@ GANGES_AIRPORT/
 │   ├── simulation/
 │   ├── infrastructure/
 │   ├── operations/
+│   ├── flights/
 │   └── integration/
 └── docs/                      # architecture, data dictionary, validation, migration
 ```
@@ -109,6 +111,22 @@ Each run writes `flow_summary.json`, `flow_passengers.csv` and `flow_config.json
 realisation and seed; only infrastructure capacity differs. Arrival times and service
 times are explicit synthetic assumptions, not a real timetable.
 
+### Run the flight and boarding scenarios
+
+```bash
+python scripts/run_flights.py --scenario data/scenarios/flight_normal.json
+python scripts/run_flights.py --scenario data/scenarios/flight_gate_constrained.json
+python scripts/run_flights.py --scenario data/scenarios/flight_bottleneck.json
+python scripts/run_flights.py --scenario data/scenarios/flight_overbooked.json
+python scripts/run_flights.py --scenario data/scenarios/flight_unmatched.json
+```
+
+These run the M4 flow and then apply a synthetic flight schedule, deterministic gate
+allocation and boarding. Outputs (`flight_summary.json`, `flight_passengers.csv`,
+`flights.csv`, `gate_allocations.csv`) are written under `data/processed/flight_runs/`.
+The schedule is explicit synthetic scenario data; the repository's staged flight file is
+synthetic and is not used.
+
 ### Inspect the airport infrastructure
 
 ```bash
@@ -164,6 +182,7 @@ still useful and the dashboard remains runnable.
 - [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — every dataset and table
 - [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — facilities, capacity units, construction economy
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — arrivals, queues, blocking, metric definitions
+- [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding, outcome definitions
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance
 - [`docs/MIGRATION_MAP.md`](docs/MIGRATION_MAP.md) — what was moved, kept, replaced or retired
 - [`progress.md`](progress.md) — milestone status and decisions

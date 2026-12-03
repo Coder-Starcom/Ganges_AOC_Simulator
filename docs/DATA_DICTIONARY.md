@@ -92,6 +92,7 @@ are **not** observed passenger counts.
 | `lead_time_multipliers` | object | Bucket → relative weight for time remaining before departure. Buckets: `0-1d`, `1-3d`, `3-7d`, `7-14d`, `14-30d`, `30+d`. |
 | `infrastructure` | object or absent | Optional Milestone 3 airport configuration. Absent means the scenario is demand-only. See below. |
 | `flow` | object or absent | Optional Milestone 4 passenger-processing configuration. Absent means the scenario cannot be run through the flow engine. See below. |
+| `flights` | object or absent | Optional Milestone 5 synthetic flight schedule. Absent means the scenario cannot be run through flight operations. See below. |
 
 ### Scenario `infrastructure` block
 
@@ -118,6 +119,37 @@ are **not** observed passenger counts.
 | `check_in_if_baggage` | bool | Force check-in for passengers with baggage. |
 | `security_required` | bool | Whether security is a required stage. |
 | `waiting_area_required` | bool | When false, passengers complete without occupying post-security storage. |
+
+### Scenario `flights` block
+
+| Field | Type | Meaning |
+|---|---|---|
+| `boarding_lead_minutes` | positive int | Boarding starts this many minutes before departure. |
+| `boarding_close_minutes` | int | Boarding closes this many minutes before departure; must be non-negative and below the lead. |
+| `gate_occupancy_before_minutes` | non-negative int | Gate interval starts this many minutes before departure. |
+| `gate_occupancy_after_minutes` | non-negative int | Gate interval ends this many minutes after departure. |
+| `flights` | non-empty array | Synthetic schedule. See below. |
+| `flights[].flight_id` | string | Stable ID such as `GA101`; unique. |
+| `flights[].origin` / `destination` | 3 uppercase letters | Airport codes; origin and destination must differ. |
+| `flights[].scheduled_departure` | ISO-8601 with timezone | Simulation-time departure. |
+| `flights[].seat_capacity` | positive int | Seats offered. |
+
+Derived at load time: `boarding_start`, `boarding_close`. All boarding windows and
+departures must lie inside the scenario's simulation window.
+
+## Flight-operations output (`data/processed/flight_runs/<scenario>_seed<seed>/`)
+
+Generated artefacts, gitignored.
+
+| File | Contents |
+|---|---|
+| `flight_summary.json` | Schedule/gate config, gate allocations and utilisation, per-flight eligible/boarded/load outcomes, passenger outcome counts, end-to-end counts, costs and flow/boarding fingerprints. |
+| `flight_passengers.csv` | One row per admitted passenger: destination, outcome reason, flight ID, post-security and boarding timestamps. |
+| `flights.csv` | Per-flight destination, times, gate, status, eligible, boarded, load factor, processing-at-close and boarding completion. |
+| `gate_allocations.csv` | Gate occupancy intervals per allocated flight. |
+| `flight_config.json` | Resolved scenario (including schedule), seed and fingerprints. |
+
+Metric definitions are in [`FLIGHT_OPERATIONS.md`](FLIGHT_OPERATIONS.md).
 
 ## Passenger-flow output (`data/processed/flow_runs/<scenario>_seed<seed>/`)
 

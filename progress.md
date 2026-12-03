@@ -380,3 +380,91 @@ Milestone 4 implementation commit: `e35aacf (26 files, 3,644 insertions). The wo
 - Blocking does not propagate back into check-in; the blocked list is unbounded.
 - No walk times, staff shifts, disruptions, revenue or optimisation.
 - Generated flow outputs are gitignored.
+
+---
+
+## State before Milestone 5 (recorded before implementation)
+
+- `git status` clean at `41580a1` (M4 implementation `e35aacf`).
+- Inspected the validated staged flight file and its M1 findings: synthetic (fixed 180
+  seats, departures in one UTC hour, no provenance) and not aligned with the 8-hour flow
+  window, so it is not used as a schedule.
+- Reused M2/M3/M4 interfaces directly: M4 `FlowResult` post-security passengers, M3 gate
+  inventory, scenario seed and deterministic event ordering.
+- No new clock, no gate creation, no changes to M2 demand.
+
+## Milestone 5 outcome — complete
+
+### Delivered
+
+- `simulation/flights/schedule.py` — `Flight`, `FlightStatus` and
+  `FlightOperationsConfig`: explicit synthetic schedule, derived boarding start/close,
+  strict validation and window checks.
+- `simulation/flights/gates.py` — deterministic greedy gate allocation over operational
+  M3 gates, occupancy intervals, independent conflict detection and gate utilisation.
+- `simulation/flights/boarding.py` — destination/boarding-window matching, FIFO boarding
+  order with stable tie-breaks, seat limits and distinct outcomes.
+- `simulation/flights/runner.py` + `scripts/run_flights.py` — orchestration, summary and
+  outputs (`flight_summary.json`, `flight_passengers.csv`, `flights.csv`,
+  `gate_allocations.csv`, `flight_config.json`).
+- Scenario `flights` block integrated into the scenario loader/serialiser.
+- Five scenarios: normal, gate constrained, processing bottleneck, overbooked and
+  unmatched demand.
+- `docs/FLIGHT_OPERATIONS.md`; architecture, data dictionary and README updated.
+
+### Model assumptions
+
+- All flights are synthetic and require a gate. Boarding starts 40 minutes before
+  departure and closes 10 minutes before; a gate is occupied from 50 minutes before to
+  20 minutes after departure.
+- Gate allocation processes flights by `(departure, flight_id)` and takes the first gate
+  (by facility ID) with no overlapping interval; half-open intervals allow touching
+  endpoints.
+- Passenger matching uses destination only, not M2 preferred departure times, which are
+  not a verified schedule.
+- Outcome precedence: `no_scheduled_flight`, `no_gate`, `late_boarding`, `no_seat`;
+  M4-unresolved passengers are `not_processed`. No admitted passenger is dropped.
+
+### Actual scenario outputs (seed 202, 8h window)
+
+| Scenario | Flights | Allocated | Unallocated | Gate util. | Boarded | No seat | Late | No gate | No flight | Not processed | Load factor |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| flight_normal | 13 | 13 | 0 | 0.2305 | 318 | 0 | 205 | 0 | 0 | 2 | 0.134746 |
+| flight_gate_constrained | 13 | 9 | 4 | 0.4201 | 258 | 0 | 144 | 121 | 0 | 2 | 0.155422 |
+| flight_bottleneck | 13 | 13 | 0 | 0.3688 | 275 | 0 | 120 | 0 | 0 | 130 | 0.116525 |
+| flight_overbooked | 13 | 13 | 0 | 0.2305 | 291 | 27 | 205 | 0 | 0 | 2 | 0.146970 |
+| flight_unmatched | 12 | 12 | 0 | 0.2122 | 302 | 0 | 200 | 0 | 21 | 2 | 0.137273 |
+
+No gate conflicts in any scenario. Overbooked BLR flights board 20 of 10+10 seats; the
+unmatched scenario has 21 VIE passengers with no scheduled flight. The bottleneck
+scenario has 130 passengers still processing at the horizon versus 2 in normal operations,
+reducing boardings from 318 to 275.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **285 passed in 23.43s** (232 M1–M4 tests +
+  53 M5 unit/integration tests).
+- All five `scripts/run_flights.py` scenarios exit 0 and write the five output files.
+- Same scenario + seed twice → identical `flight_summary.json` and boarding fingerprint
+  `a81483249b5fdd1abc063a5a02228e1243d1ec5c4ef8a61c2d37b4fc60ee1bc4` for
+  `flight_normal`.
+- `flight_normal`, `flight_gate_constrained`, `flight_overbooked` and `flight_unmatched`
+  share flow fingerprint `daba5dc51a06137d861376f1256699d6c239610045c0ad1b907594472d7d00b8`
+  because they share demand and processing infrastructure; gates/schedule are the
+  controlled differences.
+- Gate allocation is deterministic and conflict-free (tests and scenario summaries).
+
+### Commit
+
+Milestone 5 implementation commit: `__M5_COMMIT__`.
+
+### Known limitations
+
+- The schedule is synthetic; the validated staged flight file is intentionally unused.
+- Preferred departure is not used for matching; all flights require a gate.
+- Gate allocation is greedy, not optimal; no gate changes, towing or terminal constraints.
+- Boarding has no service time, cabin assignment, no-shows or cancellations.
+- Load factors are low because synthetic seat supply greatly exceeds demand.
+- Late boarding is high because the demand window extends to the end of the flight
+  schedule; this is a scenario property, not a real-world rate.
+- No fares, fleet assignment, rebooking, optimisation or frontend.

@@ -1,0 +1,67 @@
+{
+  "catalog_version": 1,
+  "currency": "INR",
+  "note": "Synthetic modelling assumptions for a fictional single-airport game. Capacities and costs are illustrative, not observations from a real airport.",
+  "facility_types": {
+    "check_in_counter": {
+      "display_name": "Check-in counter",
+      "description": "One staffed counter that processes passengers and their baggage.",
+      "capacity_kind": "throughput",
+      "capacity_unit": "passengers_per_hour",
+      "capacity_per_unit": 45,
+      "construction_cost_per_unit": 250000,
+      "operating_cost_per_hour_per_unit": 400,
+      "max_units": 60,
+      "upgrade_supported": true,
+      "upgrade_capacity_step": 15,
+      "max_capacity_per_unit": 90,
+      "upgrade_cost": 75000,
+      "prerequisite": null
+    },
+    "security_lane": {
+      "display_name": "Security lane",
+      "description": "One screening lane with staff and equipment.",
+      "capacity_kind": "throughput",
+      "capacity_unit": "passengers_per_hour",
+      "capacity_per_unit": 180,
+      "construction_cost_per_unit": 1500000,
+      "operating_cost_per_hour_per_unit": 1200,
+      "max_units": 16,
+      "upgrade_supported": true,
+      "upgrade_capacity_step": 60,
+      "max_capacity_per_unit": 300,
+      "upgrade_cost": 450000,
+      "prerequisite": null
+    },
+    "gate": {
+      "display_name": "Gate",
+      "description": "One aircraft stand with a passenger boarding gate.",
+      "capacity_kind": "concurrent",
+      "capacity_unit": "aircraft_stands",
+      "capacity_per_unit": 1,
+      "construction_cost_per_unit": 8000000,
+      "operating_cost_per_hour_per_unit": 2500,
+      "max_units": 30,
+      "upgrade_supported": false,
+      "upgrade_capacity_step": 0,
+      "max_capacity_per_unit": 1,
+      "upgrade_cost": 0,
+      "prerequisite": null
+    },
+    "waiting_area": {
+      "display_name": "Post-security waiting area",
+      "description": "Seating and circulation space for passengers who have cleared security.",
+      "capacity_kind": "storage",
+      "capacity_unit": "persons",
+      "capacity_per_unit": 350,
+      "construction_cost_per_unit": 12000000,
+      "operating_cost_per_hour_per_unit": 1500,
+      "max_units": 6,
+      "upgrade_supported": true,
+      "upgrade_capacity_step": 150,
+      "max_capacity_per_unit": 800,
+      "upgrade_cost": 3000000,
+      "prerequisite": "security_lane"
+    }
+  }
+}

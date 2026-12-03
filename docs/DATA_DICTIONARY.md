@@ -90,6 +90,66 @@ are **not** observed passenger counts.
 | `time_of_day_multipliers` | 24 positive floats | Intraday shape. The generator normalises it to mean 1.0, so it changes timing without changing total daily demand. |
 | `day_of_week_multipliers` | 7 positive floats | Monday→Sunday shape, normalised to mean 1.0 by the generator. |
 | `lead_time_multipliers` | object | Bucket → relative weight for time remaining before departure. Buckets: `0-1d`, `1-3d`, `3-7d`, `7-14d`, `14-30d`, `30+d`. |
+| `infrastructure` | object or absent | Optional Milestone 3 airport configuration. Absent means the scenario is demand-only. See below. |
+
+### Scenario `infrastructure` block
+
+| Field | Type | Meaning |
+|---|---|---|
+| `airport.code` | 3 uppercase letters | Playable airport; must exist in the validated network when the infrastructure is loaded with a network. |
+| `airport.name` | string | Display name; should match the validated network name. |
+| `starting_capital_inr` | non-negative float | Cash available for construction and operating costs. |
+| `operating_cost_period_hours` | positive int | Period used for the demo's operating-cost estimate; it does not accrue automatically. |
+| `initial_facilities` | non-empty array | `{facility_type, units}` groups that exist at scenario start; each type may appear once. |
+
+## Facility catalogue (`data/config/facility_catalog.json`)
+
+Validated synthetic assumptions for every facility type. Unknown or missing keys are
+rejected. All money is INR.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `catalog_version` | positive int | Catalogue schema version. |
+| `currency` | string | Currency of all costs. |
+| `note` | string | Human-readable provenance note; informational only. |
+| `facility_types` | object | Keyed by `check_in_counter`, `security_lane`, `gate`, `waiting_area`. |
+| `facility_types.*.display_name` | string | Human label. |
+| `facility_types.*.description` | string | What the facility does. |
+| `facility_types.*.capacity_kind` | enum | `throughput`, `storage` or `concurrent`; capacity kinds are not interchangeable. |
+| `facility_types.*.capacity_unit` | string | `passengers_per_hour`, `persons` or `aircraft_stands`. |
+| `facility_types.*.capacity_per_unit` | positive int | Capacity added by one unit, in `capacity_unit`. |
+| `facility_types.*.construction_cost_per_unit` | non-negative float | Capital expenditure to build one unit. |
+| `facility_types.*.operating_cost_per_hour_per_unit` | non-negative float | Recurring cost per operational unit per simulated hour. |
+| `facility_types.*.max_units` | int ≥ 1 | Maximum number of units that may exist. |
+| `facility_types.*.upgrade_supported` | bool | Whether an existing unit can be expanded. |
+| `facility_types.*.upgrade_capacity_step` | int | Capacity added per upgrade; 0 when unsupported. |
+| `facility_types.*.max_capacity_per_unit` | int | Capacity ceiling for one unit. |
+| `facility_types.*.upgrade_cost` | non-negative float | Capital expenditure per upgrade; 0 when unsupported. |
+| `facility_types.*.prerequisite` | facility type or null | Facility type that must already exist. |
+
+## Infrastructure state JSON
+
+Produced by `InfrastructureState.to_dict()` / `AirportInfrastructure.to_dict()`, for
+example from `python scripts/demo_infrastructure.py --json`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `airport` | object | `{code, name}`. |
+| `economy.currency` | string | Currency. |
+| `economy.starting_capital` | float | Starting cash. |
+| `economy.capital_spent` | float | Sum of accepted construction/upgrade cost. |
+| `economy.operating_cost_accrued` | float | Sum of operating cost charged for explicit periods. |
+| `economy.operating_minutes` | int | Simulated minutes charged so far. |
+| `economy.available_budget` | float | Derived: starting capital − capital spent − operating cost accrued. |
+| `facilities` | array | One record per unit, ordered by facility type then ID. |
+| `facilities[].facility_id` | string | Stable ID such as `CHK-01` or `WAIT-01`. |
+| `facilities[].facility_type` | enum | Facility type. |
+| `facilities[].capacity` | positive int | Capacity in the type's declared unit. |
+| `facilities[].operating_cost_per_hour` | float | Operating cost of this unit per hour. |
+| `facilities[].status` | enum | `operational` or `under_construction` (the latter is not produced yet). |
+| `facilities[].upgrade_level` | int | Number of upgrades applied. |
+| `capacity_by_type` | object | Derived total operational capacity per type. |
+| `operating_cost_per_hour` | float | Derived hourly cost of operational facilities. |
 
 ## Simulation output (`data/processed/scenario_runs/<scenario>_seed<seed>/`)
 

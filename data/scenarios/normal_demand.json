@@ -52,5 +52,19 @@
     "7-14d": 1.0,
     "14-30d": 1.0,
     "30+d": 1.0
+  },
+  "infrastructure": {
+    "airport": {
+      "code": "DEL",
+      "name": "Indira Gandhi International Airport"
+    },
+    "starting_capital_inr": 25000000,
+    "operating_cost_period_hours": 24,
+    "initial_facilities": [
+      {"facility_type": "check_in_counter", "units": 3},
+      {"facility_type": "security_lane", "units": 1},
+      {"facility_type": "gate", "units": 5},
+      {"facility_type": "waiting_area", "units": 1}
+    ]
   }
 }

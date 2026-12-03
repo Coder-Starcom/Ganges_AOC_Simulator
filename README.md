@@ -6,10 +6,11 @@ research framework. The long-term question is:
 > How can airports allocate infrastructure resources to handle changing passenger
 > demand while controlling operating costs and passenger waiting times?
 
-The project is built in nine milestones. **Milestones 1 and 2 are complete**: the
-repository is restructured and validated, and a deterministic passenger-demand engine
-with a configurable simulation clock is operational. Milestone 3 (airport infrastructure
-and construction economy) has not started.
+The project is built in nine milestones. **Milestones 1–3 are complete**: the repository
+is restructured and validated, a deterministic passenger-demand engine with a
+configurable simulation clock is operational, and a single airport now has a typed
+facility inventory, validated construction/upgrade actions, capital expenditure and
+operating costs. Milestone 4 (passenger flow and queues) has not started.
 
 ## Repository layout
 
@@ -23,17 +24,20 @@ GANGES_AIRPORT/
 ├── data/
 │   ├── raw/                   # immutable original datasets
 │   ├── processed/             # headed/validated copies + validation reports
-│   └── scenarios/             # reproducible scenario configuration
+│   ├── scenarios/             # reproducible scenario configuration
+│   └── config/                # facility catalogue (capacities, costs, limits)
 ├── simulation/                # database- and frontend-independent simulation core
 │   ├── core/                  # clock, event ordering, random streams
 │   ├── passengers/            # passenger models, categories, demand generation
-│   └── airport/               # validated airport/route network
-├── scripts/                   # validation and scenario CLIs
+│   ├── airport/               # validated airport/route network
+│   └── infrastructure/        # facilities, construction transactions, economy
+├── scripts/                   # validation, scenario and infrastructure CLIs
 ├── database/                  # PostgreSQL schema, config, migrations
 ├── legacy/aoc/                # retained airline booking/pathfinding dashboard
 ├── research/                  # EDA, database inspection, experiment workspace
 ├── tests/
 │   ├── simulation/
+│   ├── infrastructure/
 │   └── integration/
 └── docs/                      # architecture, data dictionary, validation, migration
 ```
@@ -85,8 +89,23 @@ python scripts/reproducibility_experiment.py --scenario data/scenarios/normal_de
 ```
 
 Demand requests are deliberately **not** bookings. The engine stops at the
-request/candidate-itinerary stage; check-in, queues, boarding, construction and
-optimisation are later milestones.
+request/candidate-itinerary stage; check-in, queues, boarding and optimisation are later
+milestones.
+
+### Inspect the airport infrastructure
+
+```bash
+python scripts/demo_infrastructure.py
+python scripts/demo_infrastructure.py --construct security_lane:1 --upgrade CHK-01
+python scripts/demo_infrastructure.py --json
+```
+
+This builds the starting airport from `normal_demand.json`, applies a validated
+construction action, and prints the resulting capacity, capital cost, remaining budget and
+operating-cost estimate. All costs and capacities are synthetic assumptions from
+`data/config/facility_catalog.json`; they do not describe the real airport. Construction
+is refused when it would exceed a facility limit, miss a prerequisite, or exceed the
+available budget, and a refused action changes nothing.
 
 ### Run tests
 
@@ -126,6 +145,7 @@ still useful and the dashboard remains runnable.
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module responsibilities and interfaces
 - [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — every dataset and table
+- [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — facilities, capacity units, construction economy
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance
 - [`docs/MIGRATION_MAP.md`](docs/MIGRATION_MAP.md) — what was moved, kept, replaced or retired
 - [`progress.md`](progress.md) — milestone status and decisions
@@ -134,6 +154,8 @@ still useful and the dashboard remains runnable.
 
 - Raw datasets are immutable; transform into `data/processed/`.
 - Simulation code must not import Streamlit or the database layer.
+- Facility capacities and costs belong in `data/config/facility_catalog.json`, not in
+  simulation code.
 - Never commit `.env` or credentials.
 - Do not run `database/schema.sql` against a live database without a backup: it drops
   and recreates the tables.

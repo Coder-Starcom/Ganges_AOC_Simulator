@@ -59,3 +59,20 @@ def test_invalid_scenarios_are_rejected(mutate, message):
 def test_missing_scenario_file_is_reported():
     with pytest.raises(ScenarioValidationError):
         Scenario.load(SCENARIO_DIR / "does_not_exist.json")
+
+
+def test_demand_only_scenario_serialisation_omits_infrastructure():
+    """Milestone 2 scenarios must serialise exactly as they did before M3."""
+    scenario = Scenario.load(SCENARIO_DIR / "low_demand.json")
+    assert scenario.infrastructure is None
+    payload = scenario.to_dict()
+    assert "infrastructure" not in payload
+    assert Scenario.from_dict(payload) == scenario
+
+
+def test_normal_scenario_serialisation_keeps_infrastructure():
+    scenario = Scenario.load(SCENARIO_DIR / "normal_demand.json")
+    payload = scenario.to_dict()
+    assert "infrastructure" in payload
+    assert payload["infrastructure"]["airport"]["code"] == "DEL"
+    assert Scenario.from_dict(payload) == scenario

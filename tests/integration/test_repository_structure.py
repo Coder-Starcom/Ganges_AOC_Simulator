@@ -22,10 +22,13 @@ def test_expected_directories_and_raw_data_exist():
         "data/raw",
         "data/processed",
         "data/scenarios",
+        "data/config",
         "database",
         "docs",
         "legacy/aoc",
         "scripts",
+        "simulation/infrastructure",
+        "tests/infrastructure",
         "tests/simulation",
     ]:
         assert (PROJECT_ROOT / relative).is_dir(), relative

@@ -15,7 +15,7 @@ simulation and optimisation framework.
 |---|---|---|
 | 1 | Repository audit, data validation and architecture redesign | Complete |
 | 2 | Passenger generation and deterministic simulation clock | Complete |
-| 3 | Airport infrastructure and construction economy | Not started |
+| 3 | Airport infrastructure and construction economy | Complete |
 | 4 | Passenger flow, queues and facility processing | Not started |
 | 5 | Flight operations, gates and boarding | Not started |
 | 6 | Interactive airport-builder game | Not started |
@@ -169,9 +169,117 @@ python scripts/reproducibility_experiment.py --scenario data/scenarios/normal_de
 python -m pytest -q
 ```
 
-### Remaining work before Milestone 3
+---
 
-- Review and accept the synthetic demand assumptions and scenario rates.
-- Decide whether M3 should introduce a persisted airport/facility model before any
-  passenger-flow or economics work.
-- Keep `legacy/` isolated unless a future database-backed feature needs it.
+## State before Milestone 3 (recorded before implementation)
+
+- `git status` clean at `a8b1b73`; M1 `a7c4c4e` and M2 `a8b1b73` preserved.
+- Baseline suite re-run under the project `.venv`: **95 passed** after repairing the
+  environment (a corrupted partial `pyarrow` directory broke `pandas`; it was removed and
+  `numpy`, `pandas`, `pytest`, `psycopg2-binary`, `SQLAlchemy` and `python-dotenv` were
+  installed into `.venv`).
+- Inspected all M2 modules, the scenario loader and runner, the three scenarios, the 95
+  tests and the generated-output conventions. No inconsistent or broken M2 work found.
+- The M2 demand data is route-level booking requests and does **not** provide airport
+  arrival times, so Milestone 4 will need an explicit synthetic airport-arrival adapter.
+
+## Milestone 3 outcome — complete
+
+### Delivered
+
+- `simulation/infrastructure/facilities.py` — typed `FacilityType`, `CapacityKind`
+  (`throughput`, `storage`, `concurrent`), `FacilityStatus`, `FacilityTypeSpec` and the
+  validated `FacilityCatalog`.
+- `simulation/infrastructure/config.py` — `AirportIdentity`, `FacilitySeed`,
+  `InfrastructureConfig` (airport, starting budget, operating period, initial units),
+  strict JSON validation.
+- `simulation/infrastructure/economy.py` — immutable `Economy` keeping capital
+  expenditure and accrued operating cost in separate fields.
+- `simulation/infrastructure/state.py` — immutable `Facility`/`InfrastructureState`,
+  validated `ConstructionAction`, pure construct/upgrade/apply functions, stable facility
+  IDs, deterministic ordering and JSON serialisation, operating-cost accrual.
+- `simulation/infrastructure/manager.py` — `AirportInfrastructure` facade that only
+  replaces state after a successful action.
+- `simulation/infrastructure/reporting.py` — text reporting used by the demo.
+- `data/config/facility_catalog.json` — synthetic capacity/cost/limit configuration for
+  check-in counters, security lanes, gates and waiting areas.
+- `scripts/demo_infrastructure.py` — repeatable demonstration with text and `--json`
+  output.
+- `normal_demand.json` now carries an `infrastructure` block for `DEL`; no demand field
+  changed.
+- Documentation: `docs/INFRASTRUCTURE.md`; architecture, data dictionary and README
+  updated.
+
+### Capacity semantics
+
+| Facility type | Kind | Unit | Per unit | Max units | Upgrade |
+|---|---|---|---|---|---|
+| check-in counter | throughput | passengers/hour | 45 | 60 | +15/h to 90/h |
+| security lane | throughput | passengers/hour | 180 | 16 | +60/h to 300/h |
+| gate | concurrent | aircraft stands | 1 | 30 | not supported |
+| waiting area | storage | persons | 350 | 6 | +150 to 800 |
+
+All values are synthetic assumptions. Costs are INR: counters INR 250,000 capex /
+INR 400 per hour; security INR 1,500,000 / 1,200; gates INR 8,000,000 / 2,500; waiting
+area INR 12,000,000 / 1,500. Upgrades cost INR 75,000, 450,000 and 3,000,000
+respectively; gates cannot be upgraded. The waiting area requires a security lane.
+
+### Construction economy rules
+
+- Construction and upgrades are instantaneous (documented simplification).
+- A construct action checks the facility limit, prerequisite and available budget before
+  creating anything; an upgrade checks support, capacity ceiling and budget.
+- A rejected action raises `InfrastructureError` and leaves the immutable state and
+  finances byte-identical (asserted in tests).
+- Capital expenditure is charged once on success; operating cost is accrued only when an
+  explicit simulation-time period is charged (`operating_cost * minutes / 60`).
+- `available_budget = starting_capital - capital_spent - operating_cost_accrued`.
+- No revenue, fares or profit model.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **179 passed in 30.50s** (95 existing +
+  82 M3 unit/integration tests + 2 demand-only serialisation regression tests).
+- `python scripts/demo_infrastructure.py` → exit 0; initial 3 counters / 1 lane /
+  5 gates / 1 waiting area, capacity 135 + 180 passengers/hour, INR 16,400/hour,
+  24h estimate INR 393,600; after building 2 counters: 225 passengers/hour, capex
+  INR 500,000, budget INR 24,500,000, INR 17,200/hour, 24h estimate INR 412,800.
+- `python scripts/demo_infrastructure.py --json` → exit 0; parsed values:
+  initial `{check_in_counter: 135, gate: 5, security_lane: 180, waiting_area: 350}`,
+  updated `{check_in_counter: 225, gate: 5, security_lane: 180, waiting_area: 350}`,
+  capex `500000.0`, budget `24500000.0`, estimate `412800.0`.
+- `python scripts/run_scenario.py --scenario data/scenarios/normal_demand.json` → still
+  **1,269 requests**, 0 unserved, fingerprint
+  `5cf65dae40c84fcd6df65e2101a5e3e33cfc551633e0fddb4dbbeec8ab974d6b` (unchanged from M2).
+- `python scripts/reproducibility_experiment.py --scenario data/scenarios/normal_demand.json`
+  → `same_seed_identical: true`; seed 202 twice both fingerprint
+  `5cf65dae…974d6b`; seed 203 fingerprint `8e296500…e795990` with 1,235 requests.
+- Demand-only serialisation regression test confirms `low_demand`/`peak_demand`
+  `to_dict()` contain no `infrastructure` key and still round-trip, so M2 output is
+  unchanged.
+- `python scripts/validate_data.py` was not re-run because no raw data changed.
+
+### Commit
+
+Milestone 3 implementation commit: `__M3_COMMIT__`.
+
+### Known limitations
+
+- All facility capacities, costs and prerequisites are synthetic game parameters.
+- Only the `DEL` identity is grounded in validated data; its facility layout is invented.
+- Construction time, partial capacity and facility condition are not modelled.
+- Gates exist in the inventory but have no operational role until Milestone 5.
+- Operating cost is not automatically integrated per tick; it accrues only on an explicit
+  call.
+- No passenger queues, service times, waiting-area blocking, throughput loss, revenue
+  management, frontend or optimisation.
+
+### Commands
+
+```bash
+python scripts/demo_infrastructure.py
+python scripts/demo_infrastructure.py --construct security_lane:1 --upgrade CHK-01
+python scripts/demo_infrastructure.py --json
+python scripts/run_scenario.py --scenario data/scenarios/normal_demand.json
+python -m pytest -q
+```

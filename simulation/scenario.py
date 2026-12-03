@@ -14,6 +14,8 @@ from datetime import datetime
 from pathlib import Path
 
 from simulation.core.clock import ClockConfig
+from simulation.infrastructure.config import InfrastructureConfig
+from simulation.infrastructure.facilities import InfrastructureError
 from simulation.passengers.categories import LEAD_TIME_BUCKETS
 from simulation.passengers.models import PassengerCategory
 
@@ -34,7 +36,10 @@ TOP_LEVEL_KEYS = {
     "time_of_day_multipliers",
     "day_of_week_multipliers",
     "lead_time_multipliers",
+    "infrastructure",
 }
+# Infrastructure is optional so Milestone 2 demand-only scenarios keep working.
+REQUIRED_TOP_LEVEL_KEYS = TOP_LEVEL_KEYS - {"infrastructure"}
 SIMULATION_KEYS = {"start_time", "duration_hours", "time_step_minutes"}
 ROUTE_KEYS = {"origin", "destination", "base_daily_rate"}
 
@@ -134,6 +139,7 @@ class Scenario:
     time_of_day_multipliers: tuple[float, ...]
     day_of_week_multipliers: tuple[float, ...]
     lead_time_multipliers: dict[str, float]
+    infrastructure: InfrastructureConfig | None = None
 
     def __post_init__(self):
         if not isinstance(self.scenario_id, str) or not SCENARIO_ID_PATTERN.fullmatch(
@@ -148,6 +154,10 @@ class Scenario:
             raise ScenarioValidationError("description must be a string")
         if not isinstance(self.simulation, SimulationSettings):
             raise ScenarioValidationError("simulation must be SimulationSettings")
+        if self.infrastructure is not None and not isinstance(
+            self.infrastructure, InfrastructureConfig
+        ):
+            raise ScenarioValidationError("infrastructure must be InfrastructureConfig or None")
         if isinstance(self.random_seed, bool) or not isinstance(self.random_seed, int):
             raise ScenarioValidationError("random_seed must be an integer")
         if not 0 <= self.random_seed < 2**32:
@@ -226,7 +236,7 @@ class Scenario:
         return float(self.category_proportions[category.value])
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "scenario_id": self.scenario_id,
             "name": self.name,
             "description": self.description,
@@ -245,6 +255,11 @@ class Scenario:
                 key: float(value) for key, value in self.lead_time_multipliers.items()
             },
         }
+        # Omit the key entirely for demand-only scenarios so their serialised
+        # output stays identical to Milestone 2.
+        if self.infrastructure is not None:
+            payload["infrastructure"] = self.infrastructure.to_dict()
+        return payload
 
     @classmethod
     def from_dict(cls, data: dict) -> "Scenario":
@@ -253,7 +268,7 @@ class Scenario:
         unknown = set(data) - TOP_LEVEL_KEYS
         if unknown:
             raise ScenarioValidationError(f"unknown scenario keys: {sorted(unknown)}")
-        missing = TOP_LEVEL_KEYS - set(data)
+        missing = REQUIRED_TOP_LEVEL_KEYS - set(data)
         if missing:
             raise ScenarioValidationError(f"missing scenario keys: {sorted(missing)}")
 
@@ -317,6 +332,17 @@ class Scenario:
         if not isinstance(lead, dict):
             raise ScenarioValidationError("lead_time_multipliers must be an object")
 
+        raw_infrastructure = data.get("infrastructure")
+        if raw_infrastructure is not None:
+            if not isinstance(raw_infrastructure, dict):
+                raise ScenarioValidationError("infrastructure must be an object")
+            try:
+                infrastructure = InfrastructureConfig.from_dict(raw_infrastructure)
+            except InfrastructureError as exc:
+                raise ScenarioValidationError(f"invalid infrastructure: {exc}") from exc
+        else:
+            infrastructure = None
+
         return cls(
             scenario_id=data["scenario_id"],
             name=data["name"],
@@ -331,6 +357,7 @@ class Scenario:
             time_of_day_multipliers=tuple(tod),
             day_of_week_multipliers=tuple(dow),
             lead_time_multipliers=dict(lead),
+            infrastructure=infrastructure,
         )
 
     @classmethod

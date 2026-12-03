@@ -17,9 +17,10 @@
 │ orchestration: scripts/run_scenario.py                        │
 ├──────────────────────────────────────────────────────────────┤
 │ simulation: simulation/ (pure Python + numpy, no DB/UI)       │
-│   core/        clock, deterministic event queue, RNG streams  │
-│   airport/     validated network graph                        │
-│   passengers/  typed passenger models, categories, demand     │
+│   core/            clock, event queue, RNG streams            │
+│   airport/         validated network graph                    │
+│   passengers/      typed passenger models, demand generation  │
+│   infrastructure/  facilities, construction, economy          │
 ├──────────────────────────────────────────────────────────────┤
 │ data: data/raw (immutable) → validation → data/processed      │
 ├──────────────────────────────────────────────────────────────┤
@@ -104,12 +105,39 @@ same seed and config produce byte-identical records.
 A demand request is **not** a booking. Milestone 2 stops at the request/status stage;
 revenue management, check-in, security, queues and boarding belong to later milestones.
 
+### `simulation/infrastructure/`
+
+The Milestone 3 airport model. It is independent of Streamlit, the database and the
+passenger generator.
+
+- `facilities.py` — `FacilityType`, `CapacityKind` (`throughput`, `storage`,
+  `concurrent`), `FacilityTypeSpec` and the validated `FacilityCatalog` loaded from
+  `data/config/facility_catalog.json`.
+- `config.py` — `AirportIdentity`, `FacilitySeed` and `InfrastructureConfig`, the
+  scenario-level airport identity, starting budget, operating period and initial units.
+- `economy.py` — immutable `Economy` with separate `capital_spent` and
+  `operating_cost_accrued` fields and an explicit `available_budget`.
+- `state.py` — immutable `Facility` and `InfrastructureState`, validated
+  `ConstructionAction`, pure `construct_facility` / `upgrade_facility` /
+  `apply_action`, and deterministic JSON serialisation.
+- `manager.py` — `AirportInfrastructure`, a thin facade that stores the current state and
+  only replaces it after a successful action.
+- `reporting.py` — deterministic inventory/economy text builders used by the CLI.
+
+Capacity is type-specific: check-in counters and security lanes are passengers per hour,
+waiting areas are persons held, gates are simultaneous aircraft. Flow code must not treat
+these as interchangeable. Construction is instantaneous in this milestone; an invalid
+action raises and leaves the previous immutable state unchanged.
+
 ### `simulation/scenario.py`
 
 `Scenario` is a validated JSON configuration: simulation start/duration/step, seed,
 intensity, active routes with synthetic daily demand rates, category proportions,
-willingness-to-pay scale, time-of-day multipliers, day-of-week multipliers and lead-time
-multipliers. `Scenario.load` raises `ScenarioValidationError` with all problems listed.
+willingness-to-pay scale, time-of-day multipliers, day-of-week multipliers, lead-time
+multipliers and an optional `infrastructure` block. `Scenario.load` raises
+`ScenarioValidationError` with all problems listed. Demand-only scenarios remain valid;
+the existing low/normal/peak demand fields were not changed when infrastructure was
+added to `normal_demand.json`.
 
 ### `simulation/runner.py`
 
@@ -135,14 +163,21 @@ demand.
 |---|---|---|
 | CLI/tests | `Scenario.load(path)` | validated scenario or descriptive exception |
 | CLI/tests | `run_scenario(scenario, seed)` | deterministic `ScenarioRun` |
+| CLI/tests | `AirportInfrastructure.from_scenario(scenario, catalog, network)` | initial state, airport grounded in the network |
+| CLI/tests | `AirportInfrastructure.construct/upgrade` | `ActionReceipt`, or error with state unchanged |
+| M4 | `InfrastructureState.capacity/capacity_by_type` | operational capacity in each type's declared unit |
 | data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
 | legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
 | legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
 
 ## Extension points for later milestones
 
-- `simulation/airport/` — facilities, gates, capacity and construction state.
-- `simulation/operations/` — flight schedules, check-in/security queues, boarding.
-- `simulation/economics/` — validated cost model and investment accounting.
+- `simulation/operations/` — passenger flow and queues (M4), flight schedules, gate
+  assignment and boarding (M5).
+- `simulation/infrastructure/` — construction duration and facility condition if a later
+  milestone needs them.
 - `optimisation/` — allocation policies, baselines and experiments.
 - `frontend/airport_builder/` — the interactive game, built only after the engine works.
+
+The infrastructure model already exposes the operational capacity and operating cost
+that a queue engine needs; no new clock or economy is required for Milestone 4.

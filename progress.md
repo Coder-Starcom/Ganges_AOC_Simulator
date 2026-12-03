@@ -368,7 +368,7 @@ horizon operating-cost figure is an estimate (INR 100,000 constrained, 128,800 e
 
 ### Commit
 
-Milestone 4 implementation commit: `__M4_COMMIT__`.
+Milestone 4 implementation commit: `e35aacf (26 files, 3,644 insertions). The working tree was clean after the commit.`.
 
 ### Known limitations
 

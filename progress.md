@@ -456,7 +456,7 @@ reducing boardings from 318 to 275.
 
 ### Commit
 
-Milestone 5 implementation commit: `__M5_COMMIT__`.
+Milestone 5 implementation commit: `45211bc (19 files changed). The working tree was clean after the commit.`.
 
 ### Known limitations
 

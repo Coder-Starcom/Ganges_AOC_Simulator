@@ -261,7 +261,8 @@ respectively; gates cannot be upgraded. The waiting area requires a security lan
 
 ### Commit
 
-Milestone 3 implementation commit: `__M3_COMMIT__`.
+Milestone 3 implementation commit: `3432323` (24 files, 3,126 insertions). The working
+tree was clean after the commit.
 
 ### Known limitations
 

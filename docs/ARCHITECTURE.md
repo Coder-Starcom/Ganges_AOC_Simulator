@@ -93,9 +93,11 @@ N(t) ~ Poisson(lambda_route * category_share * intensity
                * time_of_day_multiplier(t) * day_of_week_multiplier(t) * delta_t_days)
 ```
 
-For each arrival it samples the category's lead time (time remaining before departure,
-weighted by scenario multipliers), preferred departure hour, willingness to pay, baggage
-and a candidate itinerary where one exists. Requests are then sorted by
+The time-of-day and day-of-week shapes are normalised to mean 1.0 before use, so they
+change the timing of demand without changing expected daily demand. For each arrival the
+generator samples the category's lead time (time remaining before departure, weighted by
+scenario multipliers), preferred departure hour, willingness to pay, baggage and a
+candidate itinerary where one exists. Requests are then sorted by
 `(booking_time, route, category, sequence)` and assigned stable passenger IDs, so the
 same seed and config produce byte-identical records.
 

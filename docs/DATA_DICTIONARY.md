@@ -87,21 +87,22 @@ are **not** observed passenger counts.
 | `price_sensitivity_scale` | positive float | Multiplier on category price sensitivity. |
 | `routes` | array | `{origin, destination, base_daily_rate}`; rate is synthetic requests/day per route. |
 | `category_proportions` | object | Shares for `leisure`, `business`, `early_booker`, `late_booker`, `connecting`; must sum to 1. |
-| `time_of_day_multipliers` | 24 positive floats | Intraday shape; mean should be 1.0. |
-| `day_of_week_multipliers` | 7 positive floats | Monday→Sunday shape; mean should be 1.0. |
-| `lead_time_multipliers` | object | Bucket → multiplier for time remaining before departure. |
+| `time_of_day_multipliers` | 24 positive floats | Intraday shape. The generator normalises it to mean 1.0, so it changes timing without changing total daily demand. |
+| `day_of_week_multipliers` | 7 positive floats | Monday→Sunday shape, normalised to mean 1.0 by the generator. |
+| `lead_time_multipliers` | object | Bucket → relative weight for time remaining before departure. Buckets: `0-1d`, `1-3d`, `3-7d`, `7-14d`, `14-30d`, `30+d`. |
 
 ## Simulation output (`data/processed/scenario_runs/<scenario>_seed<seed>/`)
 
 | File | Contents |
 |---|---|
-| `passengers.csv` | One row per passenger demand request, including category, WTP, booking time, preferred departure, baggage, connection flag, status and generation metadata. |
-| `summary.json` | Run config, totals, demand by route/category/interval/travel date, WTP statistics, unserved count. |
-| `demand_by_route.csv` | Requests per origin→destination. |
-| `demand_by_category.csv` | Requests and share per category. |
-| `demand_by_interval.csv` | Requests per simulation time interval. |
+| `passengers.csv` | One row per passenger demand request: ID, route, travel date, preferred departure, category, WTP, booking time, baggage, connection preference, status, price sensitivity, schedule flexibility, lead time, itinerary, unserved reason and generation metadata. |
+| `summary.json` | Run config, totals, demand by route/category/interval/travel date, WTP and lead-time statistics, connection counts, unserved reasons and a SHA-256 passenger fingerprint. |
+| `demand_by_route.csv` | Requests and unserved count per origin→destination. |
+| `demand_by_category.csv` | Requests, share, unserved count, mean WTP and mean lead time per category. |
+| `demand_by_interval.csv` | Requests per simulation tick (including zero-demand ticks). |
 | `demand_by_travel_date.csv` | Requests per requested travel date. |
-| `run_config.json` | Exact resolved scenario configuration and seed. |
+| `willingness_to_pay_by_category.csv` | WTP min/max/mean/median/quartiles per category. |
+| `run_config.json` | Exact resolved scenario configuration, resolved seed and passenger fingerprint. |
 
 ## Database schema (`database/schema.sql`)
 

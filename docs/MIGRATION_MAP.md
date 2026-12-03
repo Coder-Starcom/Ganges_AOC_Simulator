@@ -28,6 +28,26 @@ Classification: **Reuse** (direct), **Modify**, **Replace**, **Retire**.
 | `requirements.txt` | `requirements.txt` | Modify | Added pytest for the required automated tests; existing runtime dependencies retained. |
 | `__pycache__/` | — | Retire | Generated artefacts removed; ignored by Git. |
 
+## Milestone 2 review of `legacy/`
+
+`legacy/aoc/` was inspected again before deciding whether to remove it. It was **retained**:
+
+- `app.py` still imports the four Streamlit view modules, so deleting the package would
+  break the working application entrypoint.
+- The PostgreSQL booking stress engine remains a useful, tested implementation of atomic
+  inventory decrement, concurrency control and retry/backoff logic. It solves a different
+  problem from the new demand generator and is not duplicated by it.
+- The pathfinding/topology modules retain validated pricing and network-analysis logic
+  that later database-backed features may reuse.
+- The database setup scripts and `database/schema.sql` are still the only executable
+  description of the legacy schema.
+
+The new `simulation/` package has **no imports from `legacy/`**, and an integration test
+verifies that `simulation.runner` loads neither Streamlit nor PostgreSQL libraries. The
+legacy layer therefore does not compromise the new architecture. It should only be
+removed in a future milestone if the dashboard is deliberately retired and the booking
+stress functionality is either replaced or no longer required.
+
 ## Functionality retained
 
 - Airport network, coordinates and route distances (validated).

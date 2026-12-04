@@ -14,10 +14,10 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -191,6 +191,15 @@ async def game_updates(websocket: WebSocket, game_id: str) -> None:
         pass
     finally:
         manager.unsubscribe(game_id, queue)
+
+
+@app.get("/ideal", include_in_schema=False)
+def ideal_story_page() -> FileResponse:
+    """Serve the SPA entry for direct navigation to the story route."""
+    index = FRONTEND_DIST / "index.html"
+    if not index.is_file():
+        raise HTTPException(status_code=404, detail="frontend build not found")
+    return FileResponse(index)
 
 
 if FRONTEND_DIST.is_dir():

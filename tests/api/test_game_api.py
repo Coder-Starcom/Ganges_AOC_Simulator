@@ -22,7 +22,8 @@ def test_health_and_scenarios(client):
     scenarios = client.get("/api/scenarios").json()
     ids = {row["id"] for row in scenarios}
     assert "flight_normal" in ids
-    assert len(ids) == 5
+    assert "ideal_morning" in ids
+    assert len(ids) == 6
 
 
 def test_create_game_returns_initial_contract(game):

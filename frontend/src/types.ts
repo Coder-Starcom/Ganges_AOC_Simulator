@@ -161,12 +161,27 @@ export interface GameSnapshot {
   actions_log: Array<{ action: string; [key: string]: unknown }>;
 }
 
+export interface ScenarioFlight {
+  flight_id: string;
+  destination: string;
+  scheduled_departure: string;
+  seat_capacity: number;
+}
+
+export interface ScenarioFacilitySeed {
+  facility_type: string;
+  units: number;
+}
+
 export interface ScenarioListItem {
   id: string;
   name: string;
   description: string;
   airport_code: string | null;
   duration_hours: number;
+  starting_capital_inr?: number | null;
+  initial_facilities?: ScenarioFacilitySeed[];
+  flights?: ScenarioFlight[];
 }
 
 export interface PreviewResult {

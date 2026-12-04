@@ -34,6 +34,7 @@ GAME_STATUSES = {"ready", "running", "paused", "completed"}
 
 # Explicit single-player scenario set. Only scenarios with a schedule are playable.
 PLAYABLE_SCENARIOS = (
+    "ideal_morning",
     "flight_normal",
     "flight_gate_constrained",
     "flight_bottleneck",
@@ -436,6 +437,35 @@ class GameSessionManager:
                         else None
                     ),
                     "duration_hours": scenario.simulation.duration_hours,
+                    "starting_capital_inr": (
+                        scenario.infrastructure.starting_capital_inr
+                        if scenario.infrastructure
+                        else None
+                    ),
+                    "initial_facilities": (
+                        [
+                            {
+                                "facility_type": seed.facility_type.value,
+                                "units": seed.units,
+                            }
+                            for seed in scenario.infrastructure.initial_facilities
+                        ]
+                        if scenario.infrastructure
+                        else []
+                    ),
+                    "flights": (
+                        [
+                            {
+                                "flight_id": flight.flight_id,
+                                "destination": flight.destination,
+                                "scheduled_departure": flight.scheduled_departure.isoformat(),
+                                "seat_capacity": flight.seat_capacity,
+                            }
+                            for flight in scenario.flights.flights
+                        ]
+                        if scenario.flights
+                        else []
+                    ),
                 }
             )
         return scenarios

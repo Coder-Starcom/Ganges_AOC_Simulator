@@ -10,6 +10,7 @@ import {
   websocketUrl,
 } from "./api";
 import { AirportScene } from "./AirportScene";
+import { IdealScenario } from "./IdealScenario";
 import type {
   ColumnValue,
   FacilityRow,
@@ -47,6 +48,8 @@ function statusLabel(status: GameStatus): string {
   }
 }
 
+const IS_IDEAL_ROUTE = window.location.pathname.replace(/\/+$/, "") === "/ideal";
+
 type Connection = "connecting" | "live" | "polling";
 
 interface Selection {
@@ -64,6 +67,7 @@ export default function App() {
   const [buildType, setBuildType] = useState("check_in_counter");
   const [units, setUnits] = useState(1);
   const [preview, setPreview] = useState<PreviewResult | null>(null);
+  const [showBriefing, setShowBriefing] = useState(IS_IDEAL_ROUTE);
 
   const gameId = snapshot?.game_id ?? null;
   const currency = snapshot?.economy.currency ?? "INR";
@@ -72,11 +76,13 @@ export default function App() {
     listScenarios()
       .then(setScenarios)
       .catch((err: Error) => setError(err.message));
-    startGame("flight_normal");
+    if (!IS_IDEAL_ROUTE) {
+      void startGame("flight_normal");
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function startGame(scenarioId: string) {
+  async function startGame(scenarioId: string): Promise<boolean> {
     setBusy(true);
     setError(null);
     setSelection(null);
@@ -86,11 +92,18 @@ export default function App() {
       setSnapshot(game);
       setBuildType("check_in_counter");
       setUnits(1);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function startIdeal() {
+    const started = await startGame("ideal_morning");
+    if (started) setShowBriefing(false);
   }
 
   useEffect(() => {
@@ -222,6 +235,19 @@ export default function App() {
   const waitingForBoard =
     (snapshot?.playback.post_security ?? 0) - (snapshot?.playback.boarded ?? 0);
 
+  if (showBriefing) {
+    return (
+      <IdealScenario
+        scenarios={scenarios}
+        error={error}
+        busy={busy}
+        onLaunch={() => {
+          void startIdeal();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="app">
       <header className="topbar">
@@ -230,6 +256,11 @@ export default function App() {
           <p>Build · Operate · Observe · Invest · Improve</p>
         </div>
         <div className="topbar-controls">
+          {IS_IDEAL_ROUTE && (
+            <button type="button" className="ghost" onClick={() => setShowBriefing(true)}>
+              Mission brief
+            </button>
+          )}
           <label>
             Scenario
             <select

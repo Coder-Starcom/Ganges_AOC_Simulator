@@ -917,3 +917,65 @@ post-deploy checklist.
   not available.
 - The old Streamlit service is untouched and still needs identification before any
   retirement recommendation can be verified.
+
+Deployment configuration commit: `9874d14` (CORS/API-base changes, `render.yaml`,
+`docs/DEPLOYMENT.md`). The working tree was clean after that commit.
+
+---
+
+## Story scenario `/ideal` — complete
+
+### Delivered
+
+- `data/scenarios/ideal_morning.json` — "05:30 - The First Wave": a fictional Ganges
+  International Airport morning shift with eight Ganges Airways departures (06:40–08:25 to
+  BLR, ATQ, NAG, TIR, LHR, CDG, FRA, BCN), INR 25,000,000 capital, three check-in counters,
+  one security lane, five gates and two waiting areas, demand intensity 1.6 and seed 731.
+  Validated by the existing scenario loader.
+- `frontend/src/IdealScenario.tsx` — briefing page with the opening story, passenger
+  context, role, shift facts, live departure board read from the API, story beats,
+  objectives and launch action.
+- `frontend/src/App.tsx` — `/ideal` path handling: shows the briefing first, launches the
+  real `ideal_morning` game on demand, and offers a **Mission brief** button in the game
+  header. The normal `/` route still auto-starts `flight_normal`.
+- `api/sessions.py` — `ideal_morning` added to the playable whitelist; the scenario list
+  now exposes the real flight schedule, initial facilities and starting capital.
+- `api/app.py` — explicit `GET /ideal` SPA entry so direct navigation and refresh work
+  when FastAPI serves the built frontend.
+- `frontend/src/types.ts`, `frontend/src/styles.css` — schedule types and briefing styling.
+- `tests/api/test_ideal_scenario.py` — 4 tests covering the exposed schedule, committed
+  initial state, runnability and the `/ideal` route. `tests/api/test_game_api.py` updated
+  for the sixth scenario.
+- `docs/IDEAL_SCENARIO.md`; README index updated.
+
+### Story and player flow
+
+05:30 handover, a morning wave, a long-haul push and a last departure frame the shift. The
+player reads the board, takes the operations desk, builds or upgrades facilities, starts
+the simulation, advances the clock, watches the measured bottleneck and boardings, and can
+reset to try another plan. Story beats are explicitly labelled narrative flavour; demand,
+queues, gates and boarding come from the existing engine.
+
+### Verification actually run
+
+- `cd frontend && npm run build` → exit 0.
+- `.venv/Scripts/python.exe -m pytest -q` → **356 passed**, 1 benign warning.
+- Headless Chrome (CDP) against local uvicorn: briefing rendered; **Take the operations
+  desk** clicked; scenario selector became `ideal_morning`; **Start simulation** clicked;
+  page showed `Running` with a live WebSocket; path stayed `/ideal`.
+- Separate reload check: before and after `Page.reload`, `/ideal` rendered the briefing and
+  the launch button at the same path.
+- Headless screenshot reviewed: hero, handover facts, departure board and story beats
+  render correctly.
+- Existing API/game tests pass, including all previous scenarios.
+
+### Commit
+
+`/ideal` commit hash is recorded in the follow-up log entry.
+
+### Limitations
+
+- Story beats are fixed narrative text; there are no scripted operational events.
+- One seed and one schedule; success is judged by the player from live metrics.
+- Not deployed; the Render services still require the owner's account and environment
+  values.

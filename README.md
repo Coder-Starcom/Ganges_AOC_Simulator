@@ -262,6 +262,7 @@ still useful and the dashboard remains runnable.
 - [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experimental design, results, statistics, reproducibility
 - [`docs/AUDIT.md`](docs/AUDIT.md) — M9 repository audit, security findings and deployment blockers
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Render Blueprint, environment variables, free-tier behaviour and verification checklist
+- [`docs/IDEAL_SCENARIO.md`](docs/IDEAL_SCENARIO.md) — `/ideal` story scenario, player flow and what is simulated versus narrative
 - [`docs/PERSISTENCE.md`](docs/PERSISTENCE.md) — proposed saved-airport schema and migration plan (not applied)
 - [`docs/AUTH.md`](docs/AUTH.md) — proposed optional Google sign-in design (not implemented)
 - [`paper/main.tex`](paper/main.tex) — research paper (Overleaf-compatible; see [`paper/README.md`](paper/README.md))

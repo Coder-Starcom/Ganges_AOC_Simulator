@@ -75,7 +75,7 @@ J = waiting_time_cost
 |---|---|
 | `waiting_time_cost` | `total_waiting_minutes × 25 INR/passenger-minute` |
 | `total_waiting_minutes` | Σ over check-in, security and blocked-upstream stages of `mean wait × passengers with a recorded wait` |
-| `operating_cost_over_horizon` | `operating_cost_per_hour × 8 hours` from the final facility inventory |
+| `operating_cost_over_horizon` | `operating_cost_per_hour × 8 hours` from the final facility inventory (a flat horizon estimate, not time-weighted accrual) |
 | `capital_charge` | `capex × 0.02` |
 | `unresolved_passenger_penalty` | `unresolved_at_horizon × 1,000 INR` |
 | `no_gate_passenger_penalty` | `passengers_with_no_gate × 5,000 INR` |
@@ -84,6 +84,10 @@ The reported plan objective is the mean of `J` over the validation seeds. Servic
 excluded from waiting time. The capital budget is a hard constraint; the capital charge
 is a small synthetic short-run charge that stops the optimiser from buying capacity whose
 waiting benefit is negligible. It is not an interest rate.
+
+Reported `p95_wait_minutes` is the **maximum of the per-stage p95 values** (check-in,
+security, blocked upstream), not the p95 of a pooled wait distribution. It is a
+conservative stage-level summary; it is not used in the objective.
 
 **Why this formulation?** It directly serves the research question: waiting time and
 operating cost are monetary terms, capital is limited by the stated budget, and
@@ -110,6 +114,13 @@ takes about 30–60 seconds on the provided scenarios. The method is a heuristic
 not claim global optimality; the test suite compares it with exhaustive enumeration on a
 one-action instance.
 
+**Seed overlap caveat.** By default the search seed (the scenario seed) is also the first
+validation seed, and the final plan is chosen on the validation seeds. Plan selection is
+therefore partly in-sample for that seed. The effect is visible in the reported objective
+spread, but it means M7's seed variation should be read as sensitivity to demand
+realisation, not as an out-of-sample estimate. M8 adds disjoint planning/evaluation
+seeds and reports variability explicitly.
+
 ### Baselines
 
 - **No investment** — the empty plan.
@@ -135,7 +146,27 @@ contains the initial inventory, recommended actions, final inventory, capex, bud
 feasibility, objective components, passenger metrics, both baselines, seeds, solver
 status and runtime. The game state is never modified.
 
-## 4. Observed results (seed 202 search; 202–204 validation)
+## 4. Verification performed for M7 closeout
+
+All commands below were run on the committed M7 tree with the project `.venv`.
+
+| Check | Result |
+|---|---|
+| `python -m pytest -q` | **321 passed** in 55.89 s (301 M1–M6 + 20 M7) |
+| `scripts/optimise_airport.py` on `flight_bottleneck` | plan, capex, objective and both baselines reproduce the table in §5 exactly |
+| `scripts/optimise_airport.py` on `flight_gate_constrained` | same, including the accepted 29 no-gate passengers |
+| Objective recomputed from saved JSON components | matches the reported objective to `1e-6` for every seed and both scenarios |
+| Capex recomputed from saved action receipts | 1,100,000 and 8,000,000 INR, equal to the reported capex |
+| Budget identity | `starting_budget − capex == available_budget_after` in both runs |
+| Independent plan replay from JSON | feasible, identical final infrastructure dict and capex |
+| Provenance of metrics | every metric row carries M4 `flow_fingerprint` and M5 `boarding_fingerprint` |
+| Determinism | covered by `test_same_inputs_produce_the_same_plan` and `test_same_plan_and_seed_are_deterministic` |
+| Optimality check | exhaustive one-action comparison passes in the test suite |
+
+No engine formula is duplicated in `optimisation/`: capacity, cost and feasibility come
+from M3, and all waiting/boarding figures come from real M4/M5 runs.
+
+## 5. Observed results (seed 202 search; 202–204 validation)
 
 `flight_bottleneck`:
 
@@ -162,14 +193,24 @@ capital charge and operating cost outweigh the remaining no-gate penalty under t
 stated assumptions. This is a property of the synthetic weights, not a recommendation
 for a real airport.
 
-## 5. Limitations
+## 6. Limitations
 
 - Heuristic search, no global-optimality guarantee; tiny instances are checked
   exhaustively in tests.
 - Demand uncertainty is sampled seeds at fixed demand intensity in M7; M8 adds demand
-  levels and repeated seeds.
+  levels, repeated seeds and disjoint planning/evaluation seeds.
+- Search and validation seeds overlap, and the recommendation is selected on the
+  validation seeds; per-seed objective spread is reported but is not an out-of-sample
+  generalisation estimate.
+- The greedy baseline detects its bottleneck from the first search seed only; with the
+  default single search seed this is exact, but it is not an average over seeds.
+- `p95_wait_minutes` is the maximum per-stage p95, not a pooled p95.
+- Horizon operating cost assumes the final inventory operates for the whole window;
+  staffed-facility time-weighting is not modelled.
 - One airport, one currency, no revenue/fares/profit.
 - Construction is instantaneous; no disruption, staffing, shifts or maintenance.
 - Capital charge and all penalties are transparent modelling assumptions.
 - The API/frontend do not expose the recommendation yet. Nothing is auto-built; a player
   must construct actions explicitly.
+- No revenue, fare, staffing or real-world calibration; results are properties of the
+  synthetic model and must not be read as airport policy advice.

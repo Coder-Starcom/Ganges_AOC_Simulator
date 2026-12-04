@@ -101,6 +101,7 @@ def extract_metrics(
 
     total_wait_minutes = 0.0
     waiting_passengers = 0
+    # Reported p95 is the maximum per-stage p95, not a pooled-distribution p95.
     p95_values: list[float] = []
     stage_breakdown = {}
     for stage in WAIT_STAGES:

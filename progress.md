@@ -635,3 +635,40 @@ hidden.
   levels and uses repeated seeds.
 - The objective ignores revenue and fares; all weights are synthetic.
 - The optimiser is CLI-only. No recommendation is shown or auto-built in the game UI.
+
+## Milestone 7 closeout — verified, complete
+
+### What was checked
+
+- Re-read `optimisation/plans.py`, `evaluation.py`, `solver.py`, `reporting.py`, the CLI and
+  the 20 M7 tests against the committed `2c63889` tree.
+- Full suite: **321 passed** in 55.89 s.
+- Re-ran `scripts/optimise_airport.py` on `flight_bottleneck` and
+  `flight_gate_constrained`. Every documented figure reproduced exactly: objective
+  173,461.72 / 457,572.95 INR, capex 1,100,000 / 8,000,000 INR, both baselines, and the
+  accepted 29 no-gate passengers in the gate-constrained case.
+- Loaded both saved JSON results. Recomputed each seed's objective from its five reported
+  components (max error < 1e-6), recomputed capex from the engine action receipts
+  (equal), checked `starting_budget − capex == available_budget_after`, and replayed each
+  plan through `realise_plan` from the JSON alone. Replay was feasible and matched the
+  saved final infrastructure dict and capex.
+- Confirmed metric provenance: every per-seed row carries an M4 `flow_fingerprint` and an
+  M5 `boarding_fingerprint`, so no figure is a surrogate or a hardcoded constant.
+- Confirmed the optimisation package contains no capacity, cost or queueing formula of its
+  own; feasibility and capex come from M3 transactions and performance from M4/M5 runs.
+
+### Assumptions and limitations recorded
+
+- Search seed 202 is also the first validation seed, and the recommendation is selected
+  on the validation seeds. Per-seed spread is reported, but this is not an out-of-sample
+  estimate. M8 introduces disjoint planning/evaluation seeds.
+- Reported `p95_wait_minutes` is the maximum per-stage p95, not a pooled p95.
+- Horizon operating cost applies the final inventory's hourly cost to the whole window.
+- The greedy baseline reads its bottleneck from the first search seed only.
+- All weights, capacities and costs remain synthetic; no revenue or calibration.
+
+### Commit
+
+M7 verification commit: documentation and one clarifying comment only; its hash is
+recorded in the follow-up log entry. The working tree was clean at the M7 commit; the
+separately started M8 work was stashed and kept out of this commit.

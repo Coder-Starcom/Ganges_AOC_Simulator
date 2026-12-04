@@ -9,7 +9,11 @@ from simulation.scenario import Scenario
 
 from optimisation.evaluation import ObjectiveConfig, evaluate_plan
 from optimisation.plans import FACILITY_ORDER, Plan, realise_plan
-from optimisation.solver import OptimisationConfig, run_optimiser
+from optimisation.solver import (
+    OptimisationConfig,
+    run_optimiser,
+    run_optimiser_for_scenario,
+)
 
 SCENARIO = "data/scenarios/flight_bottleneck.json"
 
@@ -109,6 +113,16 @@ def test_zero_budget_returns_no_investment():
     assert result.recommended.feasible
     assert result.recommended.realised.capex == 0
     assert result.greedy_bottleneck.plan == Plan.empty()
+
+
+def test_in_memory_scenario_entry_point_matches_path_entry_point():
+    config = small_config()
+    from_path = run_optimiser(SCENARIO, config=config)
+    from_object = run_optimiser_for_scenario(Scenario.load(SCENARIO), config=config)
+    assert from_path.recommended.plan == from_object.recommended.plan
+    assert from_path.recommended.objective == from_object.recommended.objective
+    assert from_path.no_investment.objective == from_object.no_investment.objective
+    assert from_path.to_dict()["recommended"] == from_object.to_dict()["recommended"]
 
 
 def test_plan_realisation_is_independent_of_optimiser(result):

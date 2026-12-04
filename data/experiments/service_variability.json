@@ -1,0 +1,29 @@
+{
+  "experiment_id": "service_variability",
+  "version": 1,
+  "description": "Sensitivity of the three policies to check-in and security service-time variability at base demand and a standard budget. Planning and evaluation seeds are disjoint.",
+  "base_scenario": "data/scenarios/flight_bottleneck.json",
+  "demand_conditions": [
+    {"id": "base", "demand_intensity": 1.8, "label": "Base demand (1.8x)"}
+  ],
+  "budget_conditions": [
+    {"id": "standard", "amount": 20000000.0}
+  ],
+  "service_conditions": [
+    {"id": "baseline", "check_in_cv": 0.35, "security_cv": 0.3, "label": "Baseline variability"},
+    {"id": "volatile", "check_in_cv": 0.65, "security_cv": 0.55, "label": "High variability"}
+  ],
+  "policies": ["no_investment", "greedy_bottleneck", "optimiser"],
+  "seeds": [101, 102, 103, 104, 105],
+  "optimiser": {
+    "beam_width": 2,
+    "max_depth": 6,
+    "search_seeds": [201, 202, 203]
+  },
+  "objective": {
+    "waiting_time_value_inr_per_minute": 25.0,
+    "unresolved_penalty_inr": 1000.0,
+    "no_gate_penalty_inr": 5000.0,
+    "capital_charge_rate": 0.02
+  }
+}

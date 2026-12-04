@@ -1,0 +1,71 @@
+{
+  "config": {
+    "base_scenario": "data/scenarios/flight_bottleneck.json",
+    "budget_conditions": [
+      {
+        "amount": 20000000.0,
+        "id": "standard"
+      }
+    ],
+    "demand_conditions": [
+      {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      }
+    ],
+    "description": "Sensitivity of the three policies to check-in and security service-time variability at base demand and a standard budget. Planning and evaluation seeds are disjoint.",
+    "experiment_id": "service_variability",
+    "objective": {
+      "capital_charge_rate": 0.02,
+      "no_gate_penalty_inr": 5000.0,
+      "unresolved_penalty_inr": 1000.0,
+      "waiting_time_value_inr_per_minute": 25.0
+    },
+    "optimiser": {
+      "beam_width": 2,
+      "max_depth": 6,
+      "search_seeds": [
+        201,
+        202,
+        203
+      ]
+    },
+    "policies": [
+      "no_investment",
+      "greedy_bottleneck",
+      "optimiser"
+    ],
+    "seeds": [
+      101,
+      102,
+      103,
+      104,
+      105
+    ],
+    "service_conditions": [
+      {
+        "check_in_cv": 0.35,
+        "id": "baseline",
+        "label": "Baseline variability",
+        "security_cv": 0.3
+      },
+      {
+        "check_in_cv": 0.65,
+        "id": "volatile",
+        "label": "High variability",
+        "security_cv": 0.55
+      }
+    ],
+    "version": 1
+  },
+  "config_hash": "ba7d48a1ab6110c47d91d9450e4706b52657722baacbaa0226b904c48482ec47",
+  "environment": {
+    "code_version": "af7a8a7a1957318aef61b83211161f44d997bd99",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.9"
+  },
+  "experiment_id": "service_variability",
+  "schema_version": 1
+}

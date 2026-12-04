@@ -134,16 +134,14 @@ class _Problem:
     seeds: tuple[int, ...]
 
 
-def build_problem(
-    scenario_path: str | Path,
+def build_problem_from_scenario(
+    scenario: Scenario,
     *,
     catalog: FacilityCatalog | None = None,
     network: AirportNetwork | None = None,
-    search_seeds: tuple[int, ...] | None = None,
-    evaluation_seeds: tuple[int, ...] | None = None,
     budget_override: float | None = None,
 ) -> _Problem:
-    scenario = Scenario.load(Path(scenario_path))
+    """Build an optimisation problem from an in-memory scenario variant."""
     if scenario.flow is None or scenario.flights is None:
         raise OptimisationError(
             f"scenario {scenario.scenario_id!r} must define both flow and flights"
@@ -170,13 +168,27 @@ def build_problem(
                 state.economy, starting_capital=float(budget_override)
             ),
         )
-    base_seed = scenario.random_seed
     return _Problem(
         scenario=scenario,
         catalog=catalog,
         network=network,
         initial_state=state,
-        seeds=(base_seed,),
+        seeds=(scenario.random_seed,),
+    )
+
+
+def build_problem(
+    scenario_path: str | Path,
+    *,
+    catalog: FacilityCatalog | None = None,
+    network: AirportNetwork | None = None,
+    budget_override: float | None = None,
+) -> _Problem:
+    return build_problem_from_scenario(
+        Scenario.load(Path(scenario_path)),
+        catalog=catalog,
+        network=network,
+        budget_override=budget_override,
     )
 
 
@@ -341,10 +353,26 @@ def run_optimiser(
     network: AirportNetwork | None = None,
 ) -> OptimisationResult:
     """Run the optimiser and both baselines without touching active game state."""
+    return run_optimiser_for_scenario(
+        Scenario.load(Path(scenario_path)),
+        config=config,
+        catalog=catalog,
+        network=network,
+    )
+
+
+def run_optimiser_for_scenario(
+    scenario: Scenario,
+    *,
+    config: OptimisationConfig | None = None,
+    catalog: FacilityCatalog | None = None,
+    network: AirportNetwork | None = None,
+) -> OptimisationResult:
+    """Optimise a scenario object (including experiment-specific overrides)."""
     config = config or OptimisationConfig()
     started = time.perf_counter()
-    problem = build_problem(
-        scenario_path,
+    problem = build_problem_from_scenario(
+        scenario,
         catalog=catalog,
         network=network,
         budget_override=config.budget_override,

@@ -1,0 +1,1448 @@
+{
+  "comparisons": [
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 31465.746102,
+      "ci95_high": 240604.541102,
+      "ci95_low": 177673.048898,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": true,
+      "first": "no_investment",
+      "mean_difference": 209138.795,
+      "n": 5,
+      "sd": 25345.65823,
+      "second": "greedy_bottleneck",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "baseline"
+    },
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 34560.267176,
+      "ci95_high": 248177.957176,
+      "ci95_low": 179057.422824,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": true,
+      "first": "no_investment",
+      "mean_difference": 213617.69,
+      "n": 5,
+      "sd": 27838.29493,
+      "second": "optimiser",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "baseline"
+    },
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 12111.005794,
+      "ci95_high": 16589.900794,
+      "ci95_low": -7632.110794,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": false,
+      "first": "greedy_bottleneck",
+      "mean_difference": 4478.895,
+      "n": 5,
+      "sd": 9755.415069,
+      "second": "optimiser",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "baseline"
+    },
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 28918.94998,
+      "ci95_high": 200353.83498,
+      "ci95_low": 142515.93502,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": true,
+      "first": "no_investment",
+      "mean_difference": 171434.885,
+      "n": 5,
+      "sd": 23294.213975,
+      "second": "greedy_bottleneck",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "volatile"
+    },
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 28535.461886,
+      "ci95_high": 232357.761886,
+      "ci95_low": 175286.838114,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": true,
+      "first": "no_investment",
+      "mean_difference": 203822.3,
+      "n": 5,
+      "sd": 22985.314318,
+      "second": "optimiser",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "volatile"
+    },
+    {
+      "budget_condition_id": "standard",
+      "ci95_half_width": 1580.707599,
+      "ci95_high": 33968.122599,
+      "ci95_low": 30806.707401,
+      "demand_condition_id": "base",
+      "difference": "first_minus_second",
+      "excludes_zero": true,
+      "first": "greedy_bottleneck",
+      "mean_difference": 32387.415,
+      "n": 5,
+      "sd": 1273.259958,
+      "second": "optimiser",
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition_id": "volatile"
+    }
+  ],
+  "config_hash": "ba7d48a1ab6110c47d91d9450e4706b52657722baacbaa0226b904c48482ec47",
+  "expected_runs": 30,
+  "experiment_id": "service_variability",
+  "failed_run_keys": [],
+  "failed_runs": 0,
+  "groups": [
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 7.900635,
+          "ci95_high": 332.900635,
+          "ci95_low": 317.099365,
+          "max": 334.0,
+          "mean": 325.0,
+          "min": 319.0,
+          "n": 5,
+          "sd": 6.363961
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 10000.0,
+          "ci95_low": 10000.0,
+          "max": 10000.0,
+          "mean": 10000.0,
+          "min": 10000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 500000.0,
+          "ci95_low": 500000.0,
+          "max": 500000.0,
+          "mean": 500000.0,
+          "min": 500000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 19.28471,
+          "ci95_high": 549.88471,
+          "ci95_low": 511.31529,
+          "max": 552.0,
+          "mean": 530.6,
+          "min": 509.0,
+          "n": 5,
+          "sd": 15.533834
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.010521,
+          "ci95_high": 1.000914,
+          "ci95_low": 0.979872,
+          "max": 0.998134,
+          "mean": 0.990393,
+          "min": 0.977901,
+          "n": 5,
+          "sd": 0.008474
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.329146,
+          "ci95_high": 0.961221,
+          "ci95_low": 0.302929,
+          "max": 0.993351,
+          "mean": 0.632075,
+          "min": 0.315553,
+          "n": 5,
+          "sd": 0.265127
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 14450.568422,
+          "ci95_high": 192953.568422,
+          "ci95_low": 164052.431578,
+          "max": 194972.15,
+          "mean": 178503.0,
+          "min": 165438.725,
+          "n": 5,
+          "sd": 11639.932747
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 146400.0,
+          "ci95_low": 146400.0,
+          "max": 146400.0,
+          "mean": 146400.0,
+          "min": 146400.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 18300.0,
+          "ci95_low": 18300.0,
+          "max": 18300.0,
+          "mean": 18300.0,
+          "min": 18300.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 2.684875,
+          "ci95_high": 6.722075,
+          "ci95_low": 1.352325,
+          "max": 6.977,
+          "mean": 4.0372,
+          "min": 1.761,
+          "n": 5,
+          "sd": 2.162667
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 355.189466,
+          "ci95_high": 1031.309466,
+          "ci95_low": 320.930534,
+          "max": 1062.886,
+          "mean": 676.12,
+          "min": 321.549,
+          "n": 5,
+          "sd": 286.105112
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 5.716134,
+          "ci95_high": 10.916134,
+          "ci95_low": -0.516134,
+          "max": 12.0,
+          "mean": 5.2,
+          "min": 1.0,
+          "n": 5,
+          "sd": 4.604346
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 8879.736642,
+          "ci95_high": 25782.736642,
+          "ci95_low": 8023.263358,
+          "max": 26572.15,
+          "mean": 16903.0,
+          "min": 8038.725,
+          "n": 5,
+          "sd": 7152.627793
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {
+              "check_in_counter": 2
+            },
+            "upgrade": {}
+          },
+          "source": "greedy bottleneck rule"
+        }
+      ],
+      "policy": "greedy_bottleneck",
+      "run_keys": [
+        "service_variability|base|standard|baseline|greedy_bottleneck|101",
+        "service_variability|base|standard|baseline|greedy_bottleneck|102",
+        "service_variability|base|standard|baseline|greedy_bottleneck|103",
+        "service_variability|base|standard|baseline|greedy_bottleneck|104",
+        "service_variability|base|standard|baseline|greedy_bottleneck|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.35,
+        "id": "baseline",
+        "label": "Baseline variability",
+        "security_cv": 0.3
+      }
+    },
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 7.703087,
+          "ci95_high": 283.703087,
+          "ci95_low": 268.296913,
+          "max": 286.0,
+          "mean": 276.0,
+          "min": 271.0,
+          "n": 5,
+          "sd": 6.204837
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 13.712428,
+          "ci95_high": 412.712428,
+          "ci95_low": 385.287572,
+          "max": 416.0,
+          "mean": 399.0,
+          "min": 389.0,
+          "n": 5,
+          "sd": 11.045361
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.034136,
+          "ci95_high": 0.779303,
+          "ci95_low": 0.71103,
+          "max": 0.776119,
+          "mean": 0.745166,
+          "min": 0.71639,
+          "n": 5,
+          "sd": 0.027497
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.934496,
+          "ci95_high": 6.472744,
+          "ci95_low": 4.603752,
+          "max": 6.739509,
+          "mean": 5.538248,
+          "min": 4.719175,
+          "n": 5,
+          "sd": 0.752736
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 36441.056351,
+          "ci95_high": 424082.851351,
+          "ci95_low": 351200.738649,
+          "max": 429475.05,
+          "mean": 387641.795,
+          "min": 358630.75,
+          "n": 5,
+          "sd": 29353.270595
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 140000.0,
+          "ci95_low": 140000.0,
+          "max": 140000.0,
+          "mean": 140000.0,
+          "min": 140000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 17500.0,
+          "ci95_low": 17500.0,
+          "max": 17500.0,
+          "mean": 17500.0,
+          "min": 17500.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 4.01344,
+          "ci95_high": 47.60544,
+          "ci95_low": 39.57856,
+          "max": 48.411,
+          "mean": 43.592,
+          "min": 40.816,
+          "n": 5,
+          "sd": 3.232826
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 747.509758,
+          "ci95_high": 5181.181558,
+          "ci95_low": 3686.162042,
+          "max": 5459.002,
+          "mean": 4433.6718,
+          "min": 3945.23,
+          "n": 5,
+          "sd": 602.119104
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 22.301493,
+          "ci95_high": 159.101493,
+          "ci95_low": 114.498507,
+          "max": 154.0,
+          "mean": 136.8,
+          "min": 116.0,
+          "n": 5,
+          "sd": 17.963853
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 18687.74395,
+          "ci95_high": 129529.53895,
+          "ci95_low": 92154.05105,
+          "max": 136475.05,
+          "mean": 110841.795,
+          "min": 98630.75,
+          "n": 5,
+          "sd": 15052.977601
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {},
+            "upgrade": {}
+          },
+          "source": "empty plan"
+        }
+      ],
+      "policy": "no_investment",
+      "run_keys": [
+        "service_variability|base|standard|baseline|no_investment|101",
+        "service_variability|base|standard|baseline|no_investment|102",
+        "service_variability|base|standard|baseline|no_investment|103",
+        "service_variability|base|standard|baseline|no_investment|104",
+        "service_variability|base|standard|baseline|no_investment|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.35,
+        "id": "baseline",
+        "label": "Baseline variability",
+        "security_cv": 0.3
+      }
+    },
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 7.571918,
+          "ci95_high": 336.371918,
+          "ci95_low": 321.228082,
+          "max": 336.0,
+          "mean": 328.8,
+          "min": 320.0,
+          "n": 5,
+          "sd": 6.09918
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 22000.0,
+          "ci95_low": 22000.0,
+          "max": 22000.0,
+          "mean": 22000.0,
+          "min": 22000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 1100000.0,
+          "ci95_low": 1100000.0,
+          "max": 1100000.0,
+          "mean": 1100000.0,
+          "min": 1100000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 20.51988,
+          "ci95_high": 555.71988,
+          "ci95_low": 514.68012,
+          "max": 555.0,
+          "mean": 535.2,
+          "min": 510.0,
+          "n": 5,
+          "sd": 16.528763
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.002004,
+          "ci95_high": 1.000912,
+          "ci95_low": 0.996905,
+          "max": 1.0,
+          "mean": 0.998909,
+          "min": 0.996409,
+          "n": 5,
+          "sd": 0.001614
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.113839,
+          "ci95_high": 0.300384,
+          "ci95_low": 0.072706,
+          "max": 0.345,
+          "mean": 0.186545,
+          "min": 0.115,
+          "n": 5,
+          "sd": 0.091697
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 3172.241308,
+          "ci95_high": 177196.346308,
+          "ci95_low": 170851.863692,
+          "max": 177766.75,
+          "mean": 174024.105,
+          "min": 171332.5,
+          "n": 5,
+          "sd": 2555.240348
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 146400.0,
+          "ci95_low": 146400.0,
+          "max": 146400.0,
+          "mean": 146400.0,
+          "min": 146400.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 18300.0,
+          "ci95_low": 18300.0,
+          "max": 18300.0,
+          "mean": 18300.0,
+          "min": 18300.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 1.133618,
+          "ci95_high": 2.735418,
+          "ci95_low": 0.468182,
+          "max": 3.144,
+          "mean": 1.6018,
+          "min": 0.873,
+          "n": 5,
+          "sd": 0.91313
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 126.113391,
+          "ci95_high": 327.077591,
+          "ci95_low": 74.850809,
+          "max": 374.67,
+          "mean": 200.9642,
+          "min": 117.3,
+          "n": 5,
+          "sd": 101.584335
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 1.1104,
+          "ci95_high": 1.7104,
+          "ci95_low": -0.5104,
+          "max": 2.0,
+          "mean": 0.6,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.894427
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 3152.83477,
+          "ci95_high": 8176.93977,
+          "ci95_low": 1871.27023,
+          "max": 9366.75,
+          "mean": 5024.105,
+          "min": 2932.5,
+          "n": 5,
+          "sd": 2539.608382
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {
+              "check_in_counter": 2
+            },
+            "upgrade": {
+              "check_in_counter": 2,
+              "security_lane": 1
+            }
+          },
+          "source": "beam search"
+        }
+      ],
+      "policy": "optimiser",
+      "run_keys": [
+        "service_variability|base|standard|baseline|optimiser|101",
+        "service_variability|base|standard|baseline|optimiser|102",
+        "service_variability|base|standard|baseline|optimiser|103",
+        "service_variability|base|standard|baseline|optimiser|104",
+        "service_variability|base|standard|baseline|optimiser|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.35,
+        "id": "baseline",
+        "label": "Baseline variability",
+        "security_cv": 0.3
+      }
+    },
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 7.571918,
+          "ci95_high": 335.371918,
+          "ci95_low": 320.228082,
+          "max": 335.0,
+          "mean": 327.8,
+          "min": 319.0,
+          "n": 5,
+          "sd": 6.09918
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 45000.0,
+          "ci95_low": 45000.0,
+          "max": 45000.0,
+          "mean": 45000.0,
+          "min": 45000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 2250000.0,
+          "ci95_low": 2250000.0,
+          "max": 2250000.0,
+          "mean": 2250000.0,
+          "min": 2250000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 20.89574,
+          "ci95_high": 555.49574,
+          "ci95_low": 513.70426,
+          "max": 555.0,
+          "mean": 534.6,
+          "min": 509.0,
+          "n": 5,
+          "sd": 16.831518
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.000948,
+          "ci95_high": 0.998721,
+          "ci95_low": 0.996825,
+          "max": 0.998158,
+          "mean": 0.997773,
+          "min": 0.996409,
+          "n": 5,
+          "sd": 0.000764
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.086299,
+          "ci95_high": 0.202267,
+          "ci95_low": 0.02967,
+          "max": 0.204661,
+          "mean": 0.115969,
+          "min": 0.050024,
+          "n": 5,
+          "sd": 0.069513
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 2312.333638,
+          "ci95_high": 210833.043638,
+          "ci95_low": 206208.376362,
+          "max": 210751.425,
+          "mean": 208520.71,
+          "min": 206474.35,
+          "n": 5,
+          "sd": 1862.584727
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 159200.0,
+          "ci95_low": 159200.0,
+          "max": 159200.0,
+          "mean": 159200.0,
+          "min": 159200.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 19900.0,
+          "ci95_low": 19900.0,
+          "max": 19900.0,
+          "mean": 19900.0,
+          "min": 19900.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 1.070203,
+          "ci95_high": 2.470803,
+          "ci95_low": 0.330397,
+          "max": 2.45,
+          "mean": 1.4006,
+          "min": 0.536,
+          "n": 5,
+          "sd": 0.862049
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 93.734821,
+          "ci95_high": 218.563221,
+          "ci95_low": 31.093579,
+          "max": 222.057,
+          "mean": 124.8284,
+          "min": 50.974,
+          "n": 5,
+          "sd": 75.503397
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 0.5552,
+          "ci95_high": 1.7552,
+          "ci95_low": 0.6448,
+          "max": 2.0,
+          "mean": 1.2,
+          "min": 1.0,
+          "n": 5,
+          "sd": 0.447214
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 2343.370513,
+          "ci95_high": 5464.080513,
+          "ci95_low": 777.339487,
+          "max": 5551.425,
+          "mean": 3120.71,
+          "min": 1274.35,
+          "n": 5,
+          "sd": 1887.584929
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {
+              "check_in_counter": 3,
+              "security_lane": 1
+            },
+            "upgrade": {}
+          },
+          "source": "greedy bottleneck rule"
+        }
+      ],
+      "policy": "greedy_bottleneck",
+      "run_keys": [
+        "service_variability|base|standard|volatile|greedy_bottleneck|101",
+        "service_variability|base|standard|volatile|greedy_bottleneck|102",
+        "service_variability|base|standard|volatile|greedy_bottleneck|103",
+        "service_variability|base|standard|volatile|greedy_bottleneck|104",
+        "service_variability|base|standard|volatile|greedy_bottleneck|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.65,
+        "id": "volatile",
+        "label": "High variability",
+        "security_cv": 0.55
+      }
+    },
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 8.262973,
+          "ci95_high": 285.662973,
+          "ci95_low": 269.137027,
+          "max": 288.0,
+          "mean": 277.4,
+          "min": 271.0,
+          "n": 5,
+          "sd": 6.655825
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 11.228225,
+          "ci95_high": 414.628225,
+          "ci95_low": 392.171775,
+          "max": 416.0,
+          "mean": 403.4,
+          "min": 396.0,
+          "n": 5,
+          "sd": 9.044335
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.026979,
+          "ci95_high": 0.780282,
+          "ci95_low": 0.726324,
+          "max": 0.776471,
+          "mean": 0.753303,
+          "min": 0.731123,
+          "n": 5,
+          "sd": 0.021732
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.795196,
+          "ci95_high": 6.103435,
+          "ci95_low": 4.513042,
+          "max": 6.233961,
+          "mean": 5.308239,
+          "min": 4.650472,
+          "n": 5,
+          "sd": 0.640531
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 30251.511886,
+          "ci95_high": 410207.106886,
+          "ci95_low": 349704.083114,
+          "max": 415419.6,
+          "mean": 379955.595,
+          "min": 356962.35,
+          "n": 5,
+          "sd": 24367.592579
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 140000.0,
+          "ci95_low": 140000.0,
+          "max": 140000.0,
+          "mean": 140000.0,
+          "min": 140000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 17500.0,
+          "ci95_low": 17500.0,
+          "max": 17500.0,
+          "mean": 17500.0,
+          "min": 17500.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 1.800616,
+          "ci95_high": 44.066616,
+          "ci95_low": 40.465384,
+          "max": 44.453,
+          "mean": 42.266,
+          "min": 40.86,
+          "n": 5,
+          "sd": 1.450396
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 667.821831,
+          "ci95_high": 4970.045631,
+          "ci95_low": 3634.401969,
+          "max": 5136.784,
+          "mean": 4302.2238,
+          "min": 3850.696,
+          "n": 5,
+          "sd": 537.93048
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 18.592984,
+          "ci95_high": 150.992984,
+          "ci95_low": 113.807016,
+          "max": 147.0,
+          "mean": 132.4,
+          "min": 114.0,
+          "n": 5,
+          "sd": 14.976648
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 16695.545781,
+          "ci95_high": 124251.140781,
+          "ci95_low": 90860.049219,
+          "max": 128419.6,
+          "mean": 107555.595,
+          "min": 96267.4,
+          "n": 5,
+          "sd": 13448.261991
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {},
+            "upgrade": {}
+          },
+          "source": "empty plan"
+        }
+      ],
+      "policy": "no_investment",
+      "run_keys": [
+        "service_variability|base|standard|volatile|no_investment|101",
+        "service_variability|base|standard|volatile|no_investment|102",
+        "service_variability|base|standard|volatile|no_investment|103",
+        "service_variability|base|standard|volatile|no_investment|104",
+        "service_variability|base|standard|volatile|no_investment|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.65,
+        "id": "volatile",
+        "label": "High variability",
+        "security_cv": 0.55
+      }
+    },
+    {
+      "budget_condition": {
+        "amount": 20000000.0,
+        "id": "standard"
+      },
+      "demand_condition": {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      "metrics": {
+        "admitted_to_processing": {
+          "ci95_half_width": 21.275826,
+          "ci95_high": 557.075826,
+          "ci95_low": 514.524174,
+          "max": 557.0,
+          "mean": 535.8,
+          "min": 510.0,
+          "n": 5,
+          "sd": 17.137678
+        },
+        "boarded": {
+          "ci95_half_width": 7.683053,
+          "ci95_high": 336.083053,
+          "ci95_low": 320.716947,
+          "max": 336.0,
+          "mean": 328.4,
+          "min": 320.0,
+          "n": 5,
+          "sd": 6.188699
+        },
+        "capital_charge": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 23500.0,
+          "ci95_low": 23500.0,
+          "max": 23500.0,
+          "mean": 23500.0,
+          "min": 23500.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "capital_expenditure": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 1175000.0,
+          "ci95_low": 1175000.0,
+          "max": 1175000.0,
+          "mean": 1175000.0,
+          "min": 1175000.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "completed_processing": {
+          "ci95_half_width": 20.89574,
+          "ci95_high": 556.29574,
+          "ci95_low": 514.50426,
+          "max": 556.0,
+          "mean": 535.4,
+          "min": 510.0,
+          "n": 5,
+          "sd": 16.831518
+        },
+        "completion_rate": {
+          "ci95_half_width": 0.001245,
+          "ci95_high": 1.000513,
+          "ci95_low": 0.998023,
+          "max": 1.0,
+          "mean": 0.999268,
+          "min": 0.998134,
+          "n": 5,
+          "sd": 0.001003
+        },
+        "gate_utilisation": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.3688,
+          "ci95_low": 0.3688,
+          "max": 0.3688,
+          "mean": 0.3688,
+          "min": 0.3688,
+          "n": 5,
+          "sd": 0.0
+        },
+        "mean_wait_minutes": {
+          "ci95_half_width": 0.105151,
+          "ci95_high": 0.321762,
+          "ci95_low": 0.11146,
+          "max": 0.349,
+          "mean": 0.216611,
+          "min": 0.1385,
+          "n": 5,
+          "sd": 0.084699
+        },
+        "no_gate_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "no_seat_passengers": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "objective": {
+          "ci95_half_width": 2850.279738,
+          "ci95_high": 178983.574738,
+          "ci95_low": 173283.015262,
+          "max": 179375.35,
+          "mean": 176133.295,
+          "min": 173699.5,
+          "n": 5,
+          "sd": 2295.900305
+        },
+        "operating_cost_over_horizon": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 146400.0,
+          "ci95_low": 146400.0,
+          "max": 146400.0,
+          "mean": 146400.0,
+          "min": 146400.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "operating_cost_per_hour": {
+          "ci95_half_width": 0.0,
+          "ci95_high": 18300.0,
+          "ci95_low": 18300.0,
+          "max": 18300.0,
+          "mean": 18300.0,
+          "min": 18300.0,
+          "n": 5,
+          "sd": 0.0
+        },
+        "p95_wait_minutes": {
+          "ci95_half_width": 0.779349,
+          "ci95_high": 2.242949,
+          "ci95_low": 0.684251,
+          "max": 2.203,
+          "mean": 1.4636,
+          "min": 0.805,
+          "n": 5,
+          "sd": 0.627766
+        },
+        "total_waiting_minutes": {
+          "ci95_half_width": 117.969909,
+          "ci95_high": 351.301709,
+          "ci95_low": 115.361891,
+          "max": 379.014,
+          "mean": 233.3318,
+          "min": 148.472,
+          "n": 5,
+          "sd": 95.024761
+        },
+        "unresolved_at_horizon": {
+          "ci95_half_width": 0.679978,
+          "ci95_high": 1.079978,
+          "ci95_low": -0.279978,
+          "max": 1.0,
+          "mean": 0.4,
+          "min": 0.0,
+          "n": 5,
+          "sd": 0.547723
+        },
+        "waiting_time_cost": {
+          "ci95_half_width": 2949.247723,
+          "ci95_high": 8782.542723,
+          "ci95_low": 2884.047277,
+          "max": 9475.35,
+          "mean": 5833.295,
+          "min": 3711.8,
+          "n": 5,
+          "sd": 2375.619017
+        }
+      },
+      "plans": [
+        {
+          "count": 5,
+          "plan": {
+            "construct": {
+              "check_in_counter": 2
+            },
+            "upgrade": {
+              "check_in_counter": 3,
+              "security_lane": 1
+            }
+          },
+          "source": "beam search"
+        }
+      ],
+      "policy": "optimiser",
+      "run_keys": [
+        "service_variability|base|standard|volatile|optimiser|101",
+        "service_variability|base|standard|volatile|optimiser|102",
+        "service_variability|base|standard|volatile|optimiser|103",
+        "service_variability|base|standard|volatile|optimiser|104",
+        "service_variability|base|standard|volatile|optimiser|105"
+      ],
+      "seeds": [
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "service_condition": {
+        "check_in_cv": 0.65,
+        "id": "volatile",
+        "label": "High variability",
+        "security_cv": 0.55
+      }
+    }
+  ],
+  "invalid_records": [],
+  "missing_runs": [],
+  "raw_source": "C:\\Users\\saada\\Desktop\\Ganges_International_AOC\\research\\experiments\\results\\service_variability\\raw\\runs.jsonl",
+  "recorded_runs": 30,
+  "schema_version": 1,
+  "successful_runs": 30
+}

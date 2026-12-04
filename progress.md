@@ -20,7 +20,7 @@ simulation and optimisation framework.
 | 5 | Flight operations, gates and boarding | Complete |
 | 6 | Interactive airport-builder game | Complete |
 | 7 | Infrastructure optimisation engine | Complete |
-| 8 | Research experiments and benchmarking | Not started |
+| 8 | Research experiments and benchmarking | Complete |
 | 9 | Research paper, documentation and final audit | Not started |
 
 ---
@@ -669,5 +669,105 @@ hidden.
 
 ### Commit
 
-M7 verification commit `27a635b` (documentation and one clarifying comment only). The working tree was clean at the M7 commit; the
-separately started M8 work was stashed and kept out of this commit.
+M7 verification commit `27a635b` (documentation and one clarifying comment only). The
+working tree was clean at the M7 commit; the separately started M8 work was stashed and
+kept out of this commit.
+
+---
+
+## State before Milestone 8
+
+- `git status` clean at `af7a8a7`. M7 engine committed at `2c63889` and verified at
+  `27a635b`; all 321 M1–M7 tests passed.
+- A partial M8 start existed uncommitted (solver entry point accepting an in-memory
+  scenario plus four `experiments/` modules). It had no configs, CLI, plots, tests or
+  documentation, and it reused the evaluation seeds for optimiser plan selection. It was
+  kept out of the M7 commits, reviewed and completed rather than rewritten.
+- Inspected the M7 solver, objectives, scenario loader, flow service-time config and the
+  M2 demand-intensity semantics before extending anything.
+
+## Milestone 8 outcome — complete
+
+### Delivered
+
+- `experiments/config.py` — validated, hashed experiment grids with demand, budget,
+  service-variability, policy and seed dimensions; strict JSON schema; **planning seeds
+  are required and must be disjoint from evaluation seeds**.
+- `experiments/variants.py` — scenario variants that override only the declared factors
+  and re-validate the scenario.
+- `experiments/runner.py` — append-only, resumable raw recording with a config-hash guard,
+  per-cell cached plans/states, failure records instead of hidden exceptions, and
+  out-of-sample evaluation (planning seeds 201–203; evaluation seeds 101–105).
+- `experiments/aggregate.py` — grouped mean/SD/95% Student-t CI, latest-record-wins,
+  invalid/missing/failed accounting, and **paired per-seed policy differences** with
+  intervals. Writes `summary.json` and `summary.csv`.
+- `experiments/plots.py` — seven publication-style figures built only from saved results:
+  waiting time, operating cost, throughput, completion rate, objective vs demand,
+  capex vs performance, and per-seed objective distributions.
+- `scripts/run_experiments.py` — run / `--aggregate-only` / `--plots-only` / `--force`
+  CLI; exits non-zero for incomplete or failed experiments.
+- Configs `data/experiments/main_grid.json` and `data/experiments/service_variability.json`.
+- `docs/EXPERIMENTS.md`; README and architecture updated; `tests/experiments/` (22 tests)
+  plus an in-memory/path solver equivalence test.
+- Saved artifacts under `research/experiments/results/`: manifests, raw JSONL, summaries,
+  CSV and PNGs for both experiments.
+
+### Results actually produced
+
+Main grid (3 demand levels × 2 budgets × 3 policies × 5 seeds = 90/90 successful runs):
+
+| Demand | Budget | Policy | Objective (INR) | Capex (INR) | Mean wait | Boarded |
+|---|---|---:|---:|---:|---:|---:|
+| low | both | No investment | 144,292 ± 3,647 | 0 | 0.35 | 138.0 |
+| low | both | Greedy | 149,432 ± 1,076 | 250,000 | 0.09 | 139.0 |
+| low | both | Optimiser | 144,292 ± 3,647 | 0 | 0.35 | 138.0 |
+| base | both | No investment | 387,642 ± 36,441 | 0 | 5.54 | 276.0 |
+| base | both | Greedy | 178,503 ± 14,451 | 500,000 | 0.63 | 325.0 |
+| base | both | Optimiser | 174,024 ± 3,172 | 1,100,000 | 0.19 | 328.8 |
+| peak | tight | No investment | 624,443 ± 44,488 | 0 | 8.14 | 354.4 |
+| peak | tight | Greedy | 314,654 ± 46,872 | 2,250,000 | 1.16 | 455.6 |
+| peak | tight | Optimiser | 280,556 ± 49,856 | 1,350,000 | 0.98 | 459.0 |
+| peak | standard | Greedy | 517,250 ± 1,682 | 16,000,000 | 0.04 | 470.8 |
+| peak | standard | Optimiser | 280,556 ± 49,856 | 1,350,000 | 0.98 | 459.0 |
+
+Service variability (30/30 successful): optimiser 174,024 ± 3,172 (baseline CV) and
+176,133 ± 2,850 (high CV); greedy 178,503 ± 14,451 and 208,521 ± 2,312; no investment
+387,642 ± 36,441 and 379,956 ± 30,252.
+
+Paired per-seed differences (baseline minus optimiser):
+
+- Low demand, greedy: +5,140 INR [2,441, 7,839] — greedy investment is worse.
+- Base demand, greedy: +4,479 INR [−7,632, 16,590] — **no demonstrated difference**.
+- Peak tight, greedy: +34,099 INR [28,234, 39,963].
+- Peak standard, greedy: +236,694 INR [186,623, 286,766].
+- High service variability, greedy: +32,387 INR [30,807, 33,968].
+- No investment is worse in every cell except low demand, where the optimiser also
+  chooses the empty plan.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **344 passed** in 57.90 s (321 previous + 22
+  experiment tests + 1 solver equivalence test).
+- `scripts/run_experiments.py --config data/experiments/main_grid.json` → 90/90 runs,
+  0 failed, 0 missing; 7 figures + index written.
+- `scripts/run_experiments.py --config data/experiments/service_variability.json` →
+  30/30 runs, 0 failed.
+- `--aggregate-only` rebuilt both summaries from raw records and still reported 90/90 and
+  30/30; `--plots-only` regenerated all figures from saved output.
+- Figure files were opened and visually checked; capex tick labels and demand markers were
+  corrected after the first render.
+- Every figure/number in `docs/EXPERIMENTS.md` is read from `derived/summary.json`.
+
+### Commit
+
+Milestone 8 commit hash is recorded in the follow-up log entry.
+
+### Known limitations
+
+- All data is synthetic; one scenario, one airport, one 8-hour horizon, five evaluation
+  seeds. No claim of statistical significance is made.
+- Optimiser performance is out-of-sample with respect to seed realisation, but each cell's
+  plan is optimised at that cell's demand intensity.
+- Beam search remains a heuristic; construction is instantaneous; no revenue or fares.
+- Experiments run sequentially; plan search dominates wall-clock time.
+- The service-variability experiment varies only check-in/security CV at base demand.

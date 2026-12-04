@@ -1,0 +1,79 @@
+{
+  "config": {
+    "base_scenario": "data/scenarios/flight_bottleneck.json",
+    "budget_conditions": [
+      {
+        "amount": 5000000.0,
+        "id": "tight"
+      },
+      {
+        "amount": 20000000.0,
+        "id": "standard"
+      }
+    ],
+    "demand_conditions": [
+      {
+        "demand_intensity": 0.8,
+        "id": "low",
+        "label": "Low demand (0.8x)"
+      },
+      {
+        "demand_intensity": 1.8,
+        "id": "base",
+        "label": "Base demand (1.8x)"
+      },
+      {
+        "demand_intensity": 2.6,
+        "id": "peak",
+        "label": "Peak demand (2.6x)"
+      }
+    ],
+    "description": "Demand level x capital budget grid comparing no-investment, greedy-bottleneck and optimiser policies on the flight_bottleneck scenario. Planning and evaluation seeds are disjoint.",
+    "experiment_id": "main_grid",
+    "objective": {
+      "capital_charge_rate": 0.02,
+      "no_gate_penalty_inr": 5000.0,
+      "unresolved_penalty_inr": 1000.0,
+      "waiting_time_value_inr_per_minute": 25.0
+    },
+    "optimiser": {
+      "beam_width": 2,
+      "max_depth": 6,
+      "search_seeds": [
+        201,
+        202,
+        203
+      ]
+    },
+    "policies": [
+      "no_investment",
+      "greedy_bottleneck",
+      "optimiser"
+    ],
+    "seeds": [
+      101,
+      102,
+      103,
+      104,
+      105
+    ],
+    "service_conditions": [
+      {
+        "check_in_cv": 0.35,
+        "id": "baseline",
+        "label": "Baseline service variability",
+        "security_cv": 0.3
+      }
+    ],
+    "version": 1
+  },
+  "config_hash": "e1dde38d0abf28a51efca5aa77c9c2235a4635c489ba002701356e76393b2303",
+  "environment": {
+    "code_version": "af7a8a7a1957318aef61b83211161f44d997bd99",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.9"
+  },
+  "experiment_id": "main_grid",
+  "schema_version": 1
+}

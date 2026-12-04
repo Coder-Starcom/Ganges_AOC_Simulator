@@ -205,6 +205,25 @@ frontend and imports the engine in one direction only.
 No formula replaces a simulation result: every reported objective comes from an engine
 run, and the raw per-seed metrics are included in the JSON output.
 
+### `experiments/`
+
+The Milestone 8 research layer. It composes the engine (M2–M5), the optimiser (M7) and
+saved results; it does not contain simulation or optimisation formulas.
+
+- `config.py` — validated, hashed experiment grids (demand, budget, service, policies,
+  evaluation seeds, planning seeds, optimiser settings, objective weights). Planning
+  seeds are required and must be disjoint from evaluation seeds.
+- `variants.py` — builds a scenario variant by overriding only the declared factors and
+  re-validating the scenario.
+- `runner.py` — append-only, resumable raw recording. Plans are generated once per cell
+  on planning seeds, then each policy is evaluated on every evaluation seed.
+- `aggregate.py` — groups raw records, computes mean/SD/95% t interval, paired per-seed
+  policy differences and writes `summary.json` and `summary.csv`.
+- `plots.py` — figures built solely from the saved summary and raw records.
+
+The CLI is `scripts/run_experiments.py`; artifacts live under
+`research/experiments/results/`. See [`EXPERIMENTS.md`](EXPERIMENTS.md).
+
 ### `api/`
 
 A FastAPI adapter over the engine, with no simulation formulas. `api/sessions.py` owns

@@ -1,0 +1,8 @@
+file,source
+waiting_time.png,derived/summary.json + raw/runs.jsonl
+operating_cost.png,derived/summary.json + raw/runs.jsonl
+throughput.png,derived/summary.json + raw/runs.jsonl
+completion_rate.png,derived/summary.json + raw/runs.jsonl
+objective_vs_demand.png,derived/summary.json + raw/runs.jsonl
+capex_vs_performance.png,derived/summary.json + raw/runs.jsonl
+objective_by_seed.png,derived/summary.json + raw/runs.jsonl

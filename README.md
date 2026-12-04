@@ -33,6 +33,7 @@ GANGES_AIRPORT/
 │   ├── raw/                   # immutable original datasets
 │   ├── processed/             # headed/validated copies + validation reports
 │   ├── scenarios/             # reproducible scenario configuration
+│   ├── experiments/           # experiment grids (demand, budget, service, seeds)
 │   └── config/                # facility catalogue (capacities, costs, limits)
 ├── simulation/                # database- and frontend-independent simulation core
 │   ├── core/                  # clock, event ordering, random streams
@@ -42,23 +43,25 @@ GANGES_AIRPORT/
 │   ├── operations/            # arrivals, queues, service, flow metrics
 │   └── flights/               # schedule, gate allocation, boarding
 ├── optimisation/              # budget-constrained plan search and baselines
-├── scripts/                   # validation, scenario, flow, flight and optimiser CLIs
+├── experiments/               # experiment config, runner, aggregation and plots
+├── scripts/                   # validation, scenario, flow, flight, optimiser and experiment CLIs
 ├── database/                  # PostgreSQL schema, config, migrations
 ├── legacy/aoc/                # retained airline booking/pathfinding dashboard
-├── research/                  # EDA, database inspection, experiment workspace
+├── research/                  # EDA, database inspection, saved experiment results
 ├── tests/
 │   ├── simulation/
 │   ├── infrastructure/
 │   ├── operations/
 │   ├── flights/
 │   ├── optimisation/
+│   ├── experiments/
 │   ├── api/
 │   └── integration/
 └── docs/                      # architecture, data dictionary, APIs, validation, migration
 ```
 
-The remaining `research/` folders are reserved for later milestones and are intentionally
-not filled with placeholder code.
+The legacy `research/` notebooks and database inspection scripts are retained. Saved
+experiment artifacts live under `research/experiments/results/`.
 
 ## Quickstart
 
@@ -167,6 +170,22 @@ bottleneck baseline. It never changes the game state. Objective weights, capacit
 costs are synthetic assumptions documented in
 [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md).
 
+### Run reproducible experiments
+
+```bash
+python scripts/run_experiments.py --config data/experiments/main_grid.json
+python scripts/run_experiments.py --config data/experiments/service_variability.json
+```
+
+Each experiment varies demand level, capital budget, service variability and independent
+seeds, compares the optimiser with the no-investment and greedy-bottleneck baselines,
+and writes raw JSONL records, grouped statistics with 95% confidence intervals, paired
+policy comparisons, CSV tables and figures under
+`research/experiments/results/<experiment_id>/`. Planning seeds are disjoint from
+evaluation seeds. Re-running resumes unfinished cells; `--aggregate-only`, `--plots-only`
+and `--force` control the other modes. Methodology, actual results and limitations are in
+[`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md).
+
 ### Run tests
 
 ```bash
@@ -239,6 +258,7 @@ still useful and the dashboard remains runnable.
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — arrivals, queues, blocking, metric definitions
 - [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding, outcome definitions
 - [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) — formulation, objective, search method, baselines
+- [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experimental design, results, statistics, reproducibility
 - [`docs/GAME.md`](docs/GAME.md) — game setup, controls, session policy, playback and limitations
 - [`docs/API.md`](docs/API.md) — game API endpoints, validation and snapshots
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance

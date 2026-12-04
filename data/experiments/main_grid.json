@@ -1,0 +1,31 @@
+{
+  "experiment_id": "main_grid",
+  "version": 1,
+  "description": "Demand level x capital budget grid comparing no-investment, greedy-bottleneck and optimiser policies on the flight_bottleneck scenario. Planning and evaluation seeds are disjoint.",
+  "base_scenario": "data/scenarios/flight_bottleneck.json",
+  "demand_conditions": [
+    {"id": "low", "demand_intensity": 0.8, "label": "Low demand (0.8x)"},
+    {"id": "base", "demand_intensity": 1.8, "label": "Base demand (1.8x)"},
+    {"id": "peak", "demand_intensity": 2.6, "label": "Peak demand (2.6x)"}
+  ],
+  "budget_conditions": [
+    {"id": "tight", "amount": 5000000.0},
+    {"id": "standard", "amount": 20000000.0}
+  ],
+  "service_conditions": [
+    {"id": "baseline", "check_in_cv": 0.35, "security_cv": 0.3, "label": "Baseline service variability"}
+  ],
+  "policies": ["no_investment", "greedy_bottleneck", "optimiser"],
+  "seeds": [101, 102, 103, 104, 105],
+  "optimiser": {
+    "beam_width": 2,
+    "max_depth": 6,
+    "search_seeds": [201, 202, 203]
+  },
+  "objective": {
+    "waiting_time_value_inr_per_minute": 25.0,
+    "unresolved_penalty_inr": 1000.0,
+    "no_gate_penalty_inr": 5000.0,
+    "capital_charge_rate": 0.02
+  }
+}

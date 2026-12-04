@@ -10,8 +10,10 @@ from optimisation.plans import Plan, RealisedPlan, realise_plan
 from optimisation.solver import (
     OptimisationConfig,
     OptimisationResult,
+    build_problem_from_scenario,
     greedy_bottleneck_plan,
     run_optimiser,
+    run_optimiser_for_scenario,
 )
 
 __all__ = [
@@ -22,7 +24,9 @@ __all__ = [
     "PlanEvaluation",
     "RealisedPlan",
     "evaluate_plan",
+    "build_problem_from_scenario",
     "greedy_bottleneck_plan",
     "realise_plan",
     "run_optimiser",
+    "run_optimiser_for_scenario",
 ]

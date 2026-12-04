@@ -844,7 +844,8 @@ was clean after the commit.
 
 ### Commit
 
-Milestone 9 commit hash is recorded in the follow-up log entry.
+Milestone 9 implementation commit `6b08a52` (21 files, 1,698 insertions). The working
+tree was clean after the commit.
 
 ### Known limitations
 

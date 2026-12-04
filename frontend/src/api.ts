@@ -4,7 +4,13 @@ import type {
   ScenarioListItem,
 } from "./types";
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "";
+function normaliseHttpBase(value: string): string {
+  const trimmed = value.trim().replace(/\/$/, "");
+  if (!trimmed) return "";
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+const API_BASE = normaliseHttpBase(import.meta.env.VITE_API_BASE ?? "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -82,6 +88,11 @@ export function websocketUrl(gameId: string): string {
   const configured = import.meta.env.VITE_WS_BASE as string | undefined;
   if (configured) {
     return `${configured.replace(/\/$/, "")}/ws/games/${gameId}`;
+  }
+  if (API_BASE) {
+    const url = new URL(API_BASE);
+    const protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${url.host}/ws/games/${gameId}`;
   }
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${protocol}//${window.location.host}/ws/games/${gameId}`;

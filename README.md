@@ -261,6 +261,7 @@ still useful and the dashboard remains runnable.
 - [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) — formulation, objective, search method, baselines
 - [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experimental design, results, statistics, reproducibility
 - [`docs/AUDIT.md`](docs/AUDIT.md) — M9 repository audit, security findings and deployment blockers
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Render Blueprint, environment variables, free-tier behaviour and verification checklist
 - [`paper/main.tex`](paper/main.tex) — research paper (Overleaf-compatible; see [`paper/README.md`](paper/README.md))
 - [`docs/GAME.md`](docs/GAME.md) — game setup, controls, session policy, playback and limitations
 - [`docs/API.md`](docs/API.md) — game API endpoints, validation and snapshots

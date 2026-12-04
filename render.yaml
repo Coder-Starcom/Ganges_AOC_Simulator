@@ -1,0 +1,42 @@
+# Render Blueprint for the React frontend (static site) and FastAPI backend.
+#
+# After creating the Blueprint, set the two `sync: false` values in the Render
+# dashboard:
+#   ganges-airport-api  CORS_ORIGINS     -> https://<frontend-url>.onrender.com
+#   ganges-airport-web  VITE_API_BASE    -> https://<backend-url>.onrender.com
+# The frontend derives its WebSocket URL from VITE_API_BASE.
+#
+# No persistent disk is declared: sessions are in memory and are intentionally
+# lost when the free instance sleeps or redeploys. See docs/DEPLOYMENT.md.
+
+services:
+  - type: web
+    name: ganges-airport-api
+    runtime: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: CORS_ORIGINS
+        sync: false
+
+  - type: web
+    name: ganges-airport-web
+    runtime: static
+    plan: free
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: VITE_API_BASE
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

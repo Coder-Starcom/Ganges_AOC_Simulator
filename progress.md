@@ -856,3 +856,64 @@ tree was clean after the commit.
 - CORS remains localhost-only; no persistence, authentication, migration or deployment
   configuration exists yet.
 - The old Streamlit service has not been identified or changed.
+
+---
+
+## Deployment readiness — prepared, not deployed
+
+### Inspected before changing anything
+
+- Frontend: Vite/React/TypeScript/PixiJS, `npm run build` writes `frontend/dist`, dev server
+  proxies `/api` and `/ws` to port 8000, `VITE_API_BASE`/`VITE_WS_BASE` are build-time
+  variables with a same-origin fallback.
+- Backend: FastAPI, `GET /api/health`, optional static mount of `frontend/dist`, WebSocket
+  `/ws/games/{id}` plus polling fallback. All session state is process memory; nothing is
+  written to disk and no database is used.
+- No `render.yaml` or other Render configuration existed. CORS was hardcoded to localhost.
+
+### Changes
+
+- `api/app.py` — `CORS_ORIGINS` environment variable (comma separated, bare hosts
+  normalised to `https://`, local defaults when unset/blank).
+- `frontend/src/api.ts` — `VITE_API_BASE` accepts a full origin or bare host; the
+  WebSocket URL is derived from it when `VITE_WS_BASE` is absent.
+- `render.yaml` — free Python web service (`ganges-airport-api`, health check
+  `/api/health`, `uvicorn api.app:app --host 0.0.0.0 --port $PORT`) and free static site
+  (`ganges-airport-web`, root `frontend`, `npm ci && npm run build`, publish `./dist`,
+  SPA rewrite). No database, disk or paid plan.
+- `frontend/.env.example`, `.env.example` — documented non-secret configuration.
+- `tests/api/test_cors.py` — 4 CORS configuration tests.
+- `docs/DEPLOYMENT.md` — readiness report, exact env vars, free-tier behaviour, deploy
+  steps and post-deploy checklist.
+- README documentation index updated.
+
+### Local verification actually run
+
+- `cd frontend && npm run build` → exit 0.
+- Live uvicorn on a free port with `CORS_ORIGINS=https://ganges-airport-web.example`:
+  health 200 `{"status":"ok"}`; allowed-origin preflight 200 with the matching
+  `access-control-allow-origin`; disallowed origin 400; `/` served the built frontend
+  (200).
+- `scripts/smoke_game.py` against that server → `SMOKE PASSED` (create game, preview and
+  build a facility, start, advance, reset).
+- `.venv/Scripts/python.exe -m pytest -q` → **352 passed** after the CORS fallback fix,
+  1 benign warning.
+- `render.yaml` is written to the documented Blueprint schema but was not machine-parsed
+  (PyYAML is not installed) and no Render service was created.
+
+### Deployment status
+
+**Not deployed.** No public URL exists, no Render service was created or modified, and no
+claim about Render build/runtime is made. `docs/DEPLOYMENT.md` gives the manual steps that
+require the repository owner's Render account: create the Blueprint, set `CORS_ORIGINS`
+and `VITE_API_BASE` to the generated origins, rebuild the static site, then run the
+post-deploy checklist.
+
+### Limitations
+
+- Free services sleep; sessions are lost on sleep or redeploy and are not shared across
+  instances.
+- No persistence or authentication yet, so saved airports and experiment histories are
+  not available.
+- The old Streamlit service is untouched and still needs identification before any
+  retirement recommendation can be verified.

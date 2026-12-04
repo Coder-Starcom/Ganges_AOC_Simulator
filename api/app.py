@@ -10,6 +10,7 @@ no authentication or persistence).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -26,6 +27,33 @@ from simulation.infrastructure.facilities import FacilityType, InfrastructureErr
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+)
+
+
+def _normalise_origin(value: str) -> str:
+    """Accept a full origin or a bare host; Render supplies bare hosts."""
+    value = value.strip().rstrip("/")
+    if not value:
+        return ""
+    if "://" not in value:
+        value = f"https://{value}"
+    return value
+
+
+def cors_origins() -> list[str]:
+    """CORS allow-list from ``CORS_ORIGINS`` (comma separated) or local defaults."""
+    raw = os.getenv("CORS_ORIGINS")
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    origins = [_normalise_origin(part) for part in raw.split(",")]
+    return [origin for origin in origins if origin] or list(DEFAULT_CORS_ORIGINS)
+
+
 app = FastAPI(
     title="Ganges Airport API",
     version="0.6.0",
@@ -33,12 +61,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-    ],
+    allow_origins=cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

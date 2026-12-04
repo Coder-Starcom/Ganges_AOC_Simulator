@@ -19,6 +19,7 @@ def test_application_entrypoint_compiles():
 
 def test_expected_directories_and_raw_data_exist():
     for relative in [
+        "api",
         "data/raw",
         "data/processed",
         "data/scenarios",
@@ -30,6 +31,7 @@ def test_expected_directories_and_raw_data_exist():
         "simulation/flights",
         "simulation/infrastructure",
         "simulation/operations",
+        "tests/api",
         "tests/flights",
         "tests/infrastructure",
         "tests/operations",

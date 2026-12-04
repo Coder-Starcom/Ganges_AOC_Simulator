@@ -1,0 +1,1 @@
+"""FastAPI game adapter."""

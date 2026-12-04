@@ -172,7 +172,8 @@ simulation window; the scenario schedule is the documented source.
 `Scenario` is a validated JSON configuration: simulation start/duration/step, seed,
 intensity, active routes with synthetic daily demand rates, category proportions,
 willingness-to-pay scale, time-of-day multipliers, day-of-week multipliers, lead-time
-multipliers, an optional `infrastructure` block and an optional `flow` block.
+multipliers, an optional `infrastructure` block, an optional `flow` block and an optional
+`flights` block.
 `Scenario.load` raises `ScenarioValidationError` with all problems listed. Demand-only
 scenarios remain valid; the existing low/normal/peak demand fields were not changed when
 infrastructure was added to `normal_demand.json`. Serialisation omits absent optional
@@ -184,6 +185,23 @@ blocks, so M2 demand-only output stays identical.
 returns a `ScenarioRun` object. `write_run` persists `passengers.csv`, `summary.json` and
 grouped demand CSVs. The runner contains no printing and no wall-clock logic, so it is
 safe to call from tests or later experiments.
+
+### `api/`
+
+A FastAPI adapter over the engine, with no simulation formulas. `api/sessions.py` owns
+in-memory `GameSession` objects (infrastructure manager, status, playback clock, run
+result, baseline snapshot) and `GameSessionManager` (scenario registry, subscriber
+queues). `api/app.py` validates HTTP requests, delegates to the engine, broadcasts
+complete snapshots over WebSocket and optionally serves the built frontend. Start/pause/
+resume/advance/reset control playback over one deterministic computed window; any
+construction invalidates the run.
+
+### `frontend/`
+
+React + TypeScript UI built with Vite. `AirportScene.tsx` renders a schematic terminal
+with PixiJS; `App.tsx` handles scenario selection, construction previews, simulation
+controls, metrics, flights and baseline comparison; `api.ts` is the only HTTP/WebSocket
+client. The frontend never computes simulation results.
 
 ## Retained legacy layer
 
@@ -208,20 +226,23 @@ demand.
 | CLI/tests | `run_flow(scenario, network, seed)` | deterministic `FlowRun` with summary and passenger records |
 | M5 | `AirportFlowSimulator` results | post-security passengers with timestamps for boarding |
 | CLI/tests | `run_flights(scenario, network, seed)` | deterministic `FlightRun` with gate and boarding outcomes |
+| API | `GameSession.snapshot()` | JSON-safe current state with metrics/bottleneck |
+| API | `GameSession.construct/upgrade/simulate` | validated mutation; errors leave state intact |
+| API | `GameSessionManager.create/get` | independent in-memory sessions |
 | data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
 | legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
 | legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
 
 ## Extension points for later milestones
 
-- `simulation/optimisation` / `optimisation/` — policy comparison and optimisation (M7).
-- `frontend/` + a small API layer — the interactive game (M6).
+- `optimisation/` — policy comparison and budget-constrained optimisation (M7).
+- `simulation/optimisation` — engine-side evaluation policy shared by the optimizer.
+- `research/experiments/` — controlled experiment runner, baselines and statistics (M8).
+- `research/paper/` — generated tables, figures and the LaTeX paper (M9).
 - `simulation/flights/` — richer gate rules or boarding service times if a later
   milestone needs them.
 - `simulation/infrastructure/` — construction duration and facility condition if a later
   milestone needs them.
-- `optimisation/` — allocation policies, baselines and experiments.
-- `frontend/airport_builder/` — the interactive game, built only after the engine works.
 
 The infrastructure model already exposes the operational capacity and operating cost
 that a queue engine needs; no new clock or economy is required for Milestone 4.

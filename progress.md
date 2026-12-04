@@ -16,9 +16,9 @@ simulation and optimisation framework.
 | 1 | Repository audit, data validation and architecture redesign | Complete |
 | 2 | Passenger generation and deterministic simulation clock | Complete |
 | 3 | Airport infrastructure and construction economy | Complete |
-| 4 | Passenger flow, queues and facility processing | Not started |
-| 5 | Flight operations, gates and boarding | Not started |
-| 6 | Interactive airport-builder game | Not started |
+| 4 | Passenger flow, queues and facility processing | Complete |
+| 5 | Flight operations, gates and boarding | Complete |
+| 6 | Interactive airport-builder game | Complete |
 | 7 | Infrastructure optimisation engine | Not started |
 | 8 | Research experiments and benchmarking | Not started |
 | 9 | Research paper, documentation and final audit | Not started |
@@ -468,3 +468,78 @@ Milestone 5 implementation commit: `45211bc (19 files changed). The working tree
 - Late boarding is high because the demand window extends to the end of the flight
   schedule; this is a scenario property, not a real-world rate.
 - No fares, fleet assignment, rebooking, optimisation or frontend.
+
+---
+
+## State before Milestone 6 (recorded before implementation)
+
+- `git status` clean at `c5e1e0a` (M5 implementation `45211bc`).
+- Inspected the M3 infrastructure facade (`AirportInfrastructure`, immutable state,
+  validated actions), the M4 `run_flow` result (passenger timestamps, summaries) and the
+  M5 `run_flights` result (gate allocations, boarding outcomes) before writing any adapter.
+- The frontend had no existing code; React + TypeScript + PixiJS were chosen per the
+  agreed architecture. No second simulation implementation was written.
+- `fastapi`, `uvicorn` and `httpx` were available in `.venv`; they are declared in
+  `requirements.txt` and are not smuggled in from global packages.
+
+## Milestone 6 outcome — complete
+
+### Delivered
+
+- `api/sessions.py` — `GameSession` (one immutable engine infrastructure plus playback
+  state, per-session `RLock`) and `GameSessionManager` (in-memory registry, playable
+  scenario whitelist, WebSocket subscriber queues). Snapshots, facility rows, baseline
+  snapshot, bottleneck rule and playback counts are derived from engine results; the API
+  contains no simulation formulas.
+- `api/app.py` — FastAPI app: health, scenario list, create game, snapshot, construct,
+  upgrade, dry-run preview, simulation controls (`start`/`pause`/`resume`/`advance`/
+  `reset`) and `/ws/games/{game_id}`. Pydantic validates every body; invalid transitions
+  and engine refusals return 400/404 without mutating state. Compute runs in a threadpool.
+- `frontend/` — Vite + React + TypeScript UI with a PixiJS schematic terminal scene,
+  facility inspector/builder fallback (not dependent on pixel clicks), budget preview,
+  playback controls, bottleneck card, flow metrics, flight/gate/boarding tables and a
+  compared-with-start table. It renders snapshots only and polls/sockets the backend.
+- `docs/API.md`, `docs/GAME.md`, README/architecture updates, `scripts/smoke_game.py`,
+  `tests/api/test_game_api.py`, `tests/api/test_session_units.py`.
+
+### Session and playback policy
+
+- Single-player in-memory sessions; no auth, persistence, multiplayer or database. Sessions
+  are lost on process restart and are not shared across workers.
+- `start` computes one deterministic engine window for the current infrastructure and
+  begins playback at minute 0. `pause`/`resume`/`advance` move a playback clock across
+  recorded timestamps; `advance` is clamped to the scenario horizon. Any construction or
+  upgrade clears the recorded run so results always match current infrastructure.
+- `reset` restores the scenario's initial facilities/budget and clears run state.
+- WebSocket clients receive a complete snapshot immediately on connect, so reconnects do
+  not depend on transient events; polling `GET /snapshot` is the fallback.
+- Bottleneck hint priority is documented in `docs/GAME.md` and computed only from measured
+  metrics (gates, seats, waiting-area blocking, highest mean check-in/security wait,
+  unresolved processing).
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **301 passed in 87.89s** (285 M1–M5 tests +
+  16 M6 API/session tests).
+- `cd frontend && npm run build` (`tsc --noEmit && vite build`) → exit 0, 782 modules,
+  production bundle written to `frontend/dist` (gitignored).
+- Live API on port 8123, then
+  `.venv/Scripts/python.exe scripts/smoke_game.py --base-url http://127.0.0.1:8123` →
+  `SMOKE PASSED`: created `flight_normal` with INR 30,000,000 budget and 8 check-in
+  counters; previewed and built a security lane (INR 1,500,000 capex, budget INR
+  28,500,000, 2→3 lanes); started the run (13 flights, 13 gated, 318 boarded, 205 late,
+  2 not processed, bottleneck check-in); advanced to minute 120; reset restored budget,
+  facilities and clock.
+- The browser UI was **not** driven automatically. Only the build, typecheck, API tests and
+  the HTTP smoke test were executed.
+
+### Known limitations
+
+- Playback is one pre-computed deterministic window, not a continuously stepping live
+  simulation; construction affects the next run only.
+- No save games, authentication, multiplayer or deployment.
+- The PixiJS scene is a schematic terminal footprint; passenger dots are real stage counts,
+  not individual avatars.
+- Browser reconnect behaviour is implemented and documented but was not exercised in an
+  automated browser.
+- No optimisation recommendations or plan acceptance (Milestone 7).

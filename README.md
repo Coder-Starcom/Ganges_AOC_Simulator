@@ -6,19 +6,23 @@ research framework. The long-term question is:
 > How can airports allocate infrastructure resources to handle changing passenger
 > demand while controlling operating costs and passenger waiting times?
 
-The project is built in nine milestones. **Milestones 1–5 are complete**: the repository
+The project is built in nine milestones. **Milestones 1–6 are complete**: the repository
 is restructured and validated; a deterministic passenger-demand engine runs on a
 configurable clock; a single airport has a typed facility inventory with validated
 construction/upgrade actions and capital/operating costs; passengers flow through finite
-check-in and security capacity into a bounded post-security area; and scheduled flights
-receive deterministic gate allocations and board passengers with explicit outcomes.
-Milestone 6 (interactive game) has not started.
+check-in and security capacity into a bounded post-security area; scheduled flights
+receive deterministic gate allocations and board passengers with explicit outcomes; and
+an interactive React/PixiJS game over a FastAPI backend lets the player build facilities,
+run the simulation and inspect the measured results. Milestones 7–9 (optimisation,
+experiments, research package) have not started.
 
 ## Repository layout
 
 ```text
 GANGES_AIRPORT/
 ├── app.py                     # Streamlit entrypoint (retained AOC dashboard)
+├── api/                       # FastAPI game adapter and in-memory sessions
+├── frontend/                  # React + TypeScript + PixiJS game UI
 ├── README.md
 ├── progress.md                # canonical progress log
 ├── requirements.txt
@@ -44,12 +48,13 @@ GANGES_AIRPORT/
 │   ├── infrastructure/
 │   ├── operations/
 │   ├── flights/
+│   ├── api/
 │   └── integration/
-└── docs/                      # architecture, data dictionary, validation, migration
+└── docs/                      # architecture, data dictionary, APIs, validation, migration
 ```
 
-`optimisation/`, `frontend/` and the remaining research folders are reserved for later
-milestones and are intentionally not filled with placeholder code.
+`optimisation/` and the remaining research folders are reserved for later milestones and
+are intentionally not filled with placeholder code.
 
 ## Quickstart
 
@@ -148,6 +153,36 @@ available budget, and a refused action changes nothing.
 python -m pytest -q
 ```
 
+### Play the airport game
+
+Start the backend (and the Vite dev server in a second terminal):
+
+```bash
+.venv/Scripts/python.exe -m uvicorn api.app:app --reload --port 8000
+cd frontend && npm install && npm run dev
+```
+
+Open <http://localhost:5173>. Choose a scenario, build facilities within the displayed
+budget, start the simulation, advance the playback clock and inspect queues, waits,
+flight/gate/boarding outcomes and the current bottleneck. **Reset** returns to the
+starting infrastructure and budget.
+
+To run the built UI from FastAPI alone:
+
+```bash
+cd frontend && npm run build
+cd .. && .venv/Scripts/python.exe -m uvicorn api.app:app --port 8000
+# open http://localhost:8000
+```
+
+Setup details, controls, session policy, bottleneck rule and limitations are in
+[`docs/GAME.md`](docs/GAME.md). The endpoint reference is in
+[`docs/API.md`](docs/API.md). A repeatable end-to-end smoke test:
+
+```bash
+.venv/Scripts/python.exe scripts/smoke_game.py --base-url http://127.0.0.1:8000
+```
+
 ### Run the retained AOC dashboard
 
 ```bash
@@ -183,6 +218,8 @@ still useful and the dashboard remains runnable.
 - [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — facilities, capacity units, construction economy
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — arrivals, queues, blocking, metric definitions
 - [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding, outcome definitions
+- [`docs/GAME.md`](docs/GAME.md) — game setup, controls, session policy, playback and limitations
+- [`docs/API.md`](docs/API.md) — game API endpoints, validation and snapshots
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance
 - [`docs/MIGRATION_MAP.md`](docs/MIGRATION_MAP.md) — what was moved, kept, replaced or retired
 - [`progress.md`](progress.md) — milestone status and decisions

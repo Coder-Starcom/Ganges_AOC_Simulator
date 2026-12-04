@@ -8,7 +8,8 @@ Base URL in development: `http://127.0.0.1:8000`. Interactive docs are available
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Liveness check. |
-| GET | `/api/scenarios` | Playable scenario summaries (five M5 scenarios). |
+| GET | `/api/scenarios` | Playable scenario summaries (six scenarios, including `ideal_morning`). |
+| GET | `/ideal` | Serves the SPA entry for the story briefing when the frontend is built. |
 | POST | `/api/games` | Create an in-memory game. Body: `{"scenario_id": "flight_normal"}`. Returns 201 + snapshot. |
 | GET | `/api/games/{game_id}` | Current snapshot. |
 | GET | `/api/games/{game_id}/snapshot` | Alias used by polling clients. |
@@ -50,7 +51,12 @@ queues, facility utilisation, waiting area), flight/gate/boarding summary and th
 flow/boarding fingerprints. `bottleneck` contains `{area, reason, metric, value}`.
 `playback` counts come from recorded timestamps up to `clock_minutes`.
 
-`GET /api/scenarios` returns `[{id, name, description, airport_code, duration_hours}]`.
+`GET /api/scenarios` returns `[{id, name, description, airport_code,
+duration_hours, starting_capital_inr, initial_facilities, flights}]`. The last three fields
+were added for the `/ideal` briefing: `initial_facilities` is a list of
+`{facility_type, units}`, and `flights` is a list of
+`{flight_id, destination, scheduled_departure, seat_capacity}`. Clients that only need the
+original summary fields can ignore them.
 
 Preview returns:
 

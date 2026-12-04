@@ -6,17 +6,16 @@ research framework. The long-term question is:
 > How can airports allocate infrastructure resources to handle changing passenger
 > demand while controlling operating costs and passenger waiting times?
 
-The project is built in nine milestones. **Milestones 1–7 are complete**: the repository
-is restructured and validated; a deterministic passenger-demand engine runs on a
-configurable clock; a single airport has a typed facility inventory with validated
-construction/upgrade actions and capital/operating costs; passengers flow through finite
-check-in and security capacity into a bounded post-security area; scheduled flights
-receive deterministic gate allocations and board passengers with explicit outcomes; an
-interactive React/PixiJS game over a FastAPI backend lets the player build facilities,
-run the simulation and inspect the measured results; and a budget-constrained optimiser
-searches construction/upgrade plans with the real simulator and compares them with
-greedy and no-investment baselines. Milestones 8–9 (experiments, research package) have
-not started.
+The project is built through nine milestones. The repository contains a validated
+deterministic demand and airport-flow engine, scheduled flights with gate allocation and
+boarding, an interactive React/PixiJS game over FastAPI, a budget-constrained optimiser,
+a reproducible experiment framework, a research paper and an audit. A story-driven
+`/ideal` scenario adds a fictional morning briefing over the same engine. Deployment
+configuration is prepared but **no public deployment is claimed**; see
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+For the guided aviation and simulator documentation, start at
+[`docs/README.md`](docs/README.md).
 
 ## Repository layout
 
@@ -253,6 +252,7 @@ still useful and the dashboard remains runnable.
 
 ## Documentation
 
+- [`docs/README.md`](docs/README.md) — guided learning path: aviation context, the `/ideal` scenario, simulator mechanics and limitations
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module responsibilities and interfaces
 - [`docs/DATA_DICTIONARY.md`](docs/DATA_DICTIONARY.md) — every dataset and table
 - [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — facilities, capacity units, construction economy
@@ -262,7 +262,9 @@ still useful and the dashboard remains runnable.
 - [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experimental design, results, statistics, reproducibility
 - [`docs/AUDIT.md`](docs/AUDIT.md) — M9 repository audit, security findings and deployment blockers
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Render Blueprint, environment variables, free-tier behaviour and verification checklist
-- [`docs/IDEAL_SCENARIO.md`](docs/IDEAL_SCENARIO.md) — `/ideal` story scenario, player flow and what is simulated versus narrative
+- [`docs/IDEAL_SCENARIO.md`](docs/IDEAL_SCENARIO.md) — `/ideal` story scenario, design values, player flow and known inconsistencies
+- [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — aviation and simulator terms
+- [`docs/REFERENCES.md`](docs/REFERENCES.md) — foundational and current sources used in the guides
 - [`docs/PERSISTENCE.md`](docs/PERSISTENCE.md) — proposed saved-airport schema and migration plan (not applied)
 - [`docs/AUTH.md`](docs/AUTH.md) — proposed optional Google sign-in design (not implemented)
 - [`paper/main.tex`](paper/main.tex) — research paper (Overleaf-compatible; see [`paper/README.md`](paper/README.md))

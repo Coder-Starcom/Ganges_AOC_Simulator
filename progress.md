@@ -1024,3 +1024,76 @@ Neon migration, write or connection was performed in this task.
 2. Create the Blueprint in the Render dashboard and set `CORS_ORIGINS` and `VITE_API_BASE`.
 3. Rebuild the static site, run the section 6 checklist, and record the real URLs.
 4. Identify the old Streamlit service, suspend it, verify the new app, then delete it.
+
+---
+
+## Aviation and simulator documentation suite — complete
+
+### Delivered
+
+- `docs/README.md` — learning path, document map, source-of-truth rules and the
+  real-world / theory / project / fictional distinction.
+- `docs/AVIATION_INDUSTRY.md` — actors, networks and route planning, load factor, airport
+  revenue and cost drivers, codes, time zones, and what the project borrows or omits.
+- `docs/AIRPORT_OPERATIONS.md` — landside/airside, terminal assets, gate versus stand,
+  turnaround, the departing-passenger journey, queues, blocking and disruption.
+- `docs/OPERATIONS_CONTROL.md` — shift monitoring, decisions, moving bottlenecks, and what
+  a simulator can and cannot teach an operations team.
+- `docs/OPERATIONS_RESEARCH.md` — DES and playback, Poisson demand, service capacity,
+  Little's law, gates/boarding, the optimiser objective, experiments and reproducibility.
+- `docs/IDEAL_SCENARIO.md` — rewritten “The First Wave” guide: every input, the route and
+  flight design, facility/capital configuration, baseline behaviour, narrative versus
+  mechanics, known inconsistencies and a source map.
+- `docs/SYSTEM_GUIDE.md` — component diagram, `/ideal` request flow, scenario data,
+  simulation pipeline, clock, metric and bottleneck definitions, local run and
+  troubleshooting.
+- `docs/RESEARCH_AND_LIMITATIONS.md` — experiment findings, the four project layers,
+  missing real-world constraints and why results are not decision advice.
+- `docs/GLOSSARY.md` and `docs/REFERENCES.md`.
+- Reconciled stale claims in `README.md`, `docs/API.md` and `docs/GAME.md` (six playable
+  scenarios, extended `/api/scenarios` fields, `/ideal` route, current milestone status).
+
+No engine, scenario, API contract, UI, test, deployment or research result was changed.
+
+### Sources used
+
+- Foundational: Belobaba, Odoni and Barnhart (eds.), *The Global Airline Industry* (Wiley,
+  2009), official Wiley page; ACRP Report 25 (2010); Little (1961).
+- Current authoritative: ICAO Doc 9562 (2020), ICAO Doc 9082 (2024), ICAO safety-management
+  SARPs, ICAO Doc 7910; ACI *Airport Economics 2023*; IATA air-traffic metrics (2024) and
+  airport slots/WASG (2023); FAA AC 150/5300-13B (2022, Change 1 2024).
+- Each entry in `docs/REFERENCES.md` states what it supports and its limits. The 2009 book
+  is not used for current prices, regulations or statistics.
+
+### Verification actually performed
+
+- `.venv/Scripts/python.exe -m pytest -q` → **356 passed**, 1 benign Starlette/httpx
+  warning.
+- Local documentation link audit across 27 Markdown files: **173 links checked, 0 missing
+  file targets, 0 missing heading anchors**.
+- External URL check: all cited URLs returned HTTP 200 except the Wiley Online Library
+  page and the DOI, which return 403 to automated clients. A Doc 7910 store URL returned
+  404 and was replaced with ICAO's designators page (HTTP 200). Wiley/DOI details were
+  confirmed through the publisher search listing, and the 403 limitation is recorded in
+  the references.
+- Scenario numbers in the guide were read from the committed JSON and code. A read-only
+  baseline run of `ideal_morning` reproduced 948 admitted, 161 boarded, 90
+  no-scheduled-flight, 449 late-boarding, 248 unresolved, 700/700 waiting-area occupancy
+  and 11.80/0.30-minute mean check-in/security waits.
+- Mermaid diagrams were checked against the component/data flow by inspection; no Mermaid
+  renderer is installed, so they were not rendered to images.
+
+### Remaining documentation gaps (recorded, not invented)
+
+- No project note explains why ATH and VIE remain as demand routes without scheduled
+  flights. The baseline shows 90 affected passengers.
+- The scenario uses `DEL` / “Indira Gandhi International Airport” while the narrative is
+  fictional Ganges International Airport.
+- The briefing says check-in closes 40 minutes before departure; the engine has no check-in
+  closure (boarding opens at −40 and closes at −10).
+- The 280-passenger and 5-minute objective thresholds have no recorded derivation.
+- Exact real-world construction, staffing and operating costs could not be established;
+  the guides explain cost drivers and methods instead.
+
+The documentation-only commit contains no application, scenario, test or deployment
+changes.

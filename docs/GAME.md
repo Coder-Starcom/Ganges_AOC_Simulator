@@ -8,6 +8,10 @@ state.
 The Python engine remains authoritative. The frontend never simulates demand, queues,
 gates or boarding; it renders snapshots returned by FastAPI.
 
+`/ideal` is an additional frontend route over the same engine. Its briefing, departure
+board and story beats add no simulation logic. See
+[`IDEAL_SCENARIO.md`](IDEAL_SCENARIO.md) for the scenario and its known labelling gaps.
+
 ## Architecture
 
 ```
@@ -74,7 +78,9 @@ the code itself is platform-independent.
 
 ## Playing
 
-1. Choose a scenario in the header (all five M5 scenarios are playable).
+1. Choose a scenario in the header (all six scenarios are playable, including
+   `ideal_morning`). The story route `/ideal` opens a briefing first; **Take the
+   operations desk** then starts `ideal_morning` in the normal game UI.
 2. Inspect the starting budget, facilities and capacity table on the left. The PixiJS
    map shows the terminal footprint, counters, security lanes, waiting area and gates.
 3. Pick a facility type and unit count. The preview card shows the capital cost and the

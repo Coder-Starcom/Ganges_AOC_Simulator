@@ -17,6 +17,7 @@ streamlit>=1.35.0
 
 # Game API (Milestone 6)
 fastapi>=0.115.0
+pydantic>=2.0
 uvicorn>=0.30.0
 
 # Testing

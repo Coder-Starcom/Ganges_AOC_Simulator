@@ -44,6 +44,7 @@ GANGES_AIRPORT/
 │   └── flights/               # schedule, gate allocation, boarding
 ├── optimisation/              # budget-constrained plan search and baselines
 ├── experiments/               # experiment config, runner, aggregation and plots
+├── paper/                     # Overleaf-compatible manuscript and generated assets
 ├── scripts/                   # validation, scenario, flow, flight, optimiser and experiment CLIs
 ├── database/                  # PostgreSQL schema, config, migrations
 ├── legacy/aoc/                # retained airline booking/pathfinding dashboard
@@ -259,6 +260,8 @@ still useful and the dashboard remains runnable.
 - [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding, outcome definitions
 - [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) — formulation, objective, search method, baselines
 - [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) — experimental design, results, statistics, reproducibility
+- [`docs/AUDIT.md`](docs/AUDIT.md) — M9 repository audit, security findings and deployment blockers
+- [`paper/main.tex`](paper/main.tex) — research paper (Overleaf-compatible; see [`paper/README.md`](paper/README.md))
 - [`docs/GAME.md`](docs/GAME.md) — game setup, controls, session policy, playback and limitations
 - [`docs/API.md`](docs/API.md) — game API endpoints, validation and snapshots
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance

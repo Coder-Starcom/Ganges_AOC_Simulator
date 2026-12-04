@@ -1,0 +1,671 @@
+% Ganges Airport — research paper (Milestone 9)
+% Overleaf-compatible: upload the paper/ directory and compile main.tex with pdfLaTeX.
+% Every result number is a macro generated from the committed M8 experiment summaries
+% by scripts/render_paper_assets.py. Do not retype results in this file.
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{array}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\tabcolsep}{4pt}
+
+\input{generated/macros.tex}
+
+\title{Simulation-Based Infrastructure Investment in a Synthetic Airport Terminal:\\A Reproducible Build--Operate--Optimise Study}
+\author{Ganges Airport Project}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Airport terminals face a recurring planning tension: too little capacity creates queues,
+delays and missed connections, while too much capacity consumes capital and operating
+budget. This paper studies that tension in a transparent, fully synthetic airport
+simulator. We model passenger demand, check-in and security queues, a finite post-security
+waiting area, flight schedules, gate allocation and boarding, and we couple the simulator
+to a budget-constrained search over facility construction and upgrade plans. The search is
+compared with two baselines: no investment and a deterministic greedy bottleneck rule.
+Using a demand-by-budget grid and a service-variability study, with planning and evaluation
+seeds held disjoint, we find that the optimiser avoids unnecessary investment at low
+demand, reduces the objective relative to no investment in every cell where investment is
+warranted, and substantially outperforms the greedy rule at peak demand. At base demand,
+however, the optimiser and the greedy rule are not distinguishable at the available
+sample size. All reported values are simulation outputs of a synthetic model, not
+measurements of a real airport, and no claim of statistical significance is made. The
+simulator, optimisation engine, experiment configurations, raw records, derived tables and
+figure-generation pipeline are released together so that every number can be regenerated.
+\end{abstract}
+
+\section{Introduction}
+
+An airport terminal is a queueing system with a budget. Passengers arrive with limited
+time before departure, pass through check-in and security, wait in a post-security area,
+and board flights at gates. Each stage has a capacity that can be increased by building
+units or upgrading existing ones, and each unit carries capital and operating cost. Demand
+is not constant: it varies by hour, by day, and by season. A terminal sized for average
+demand queues badly at peaks; a terminal sized for the peak is expensive for the rest of
+the year. Planning practice therefore relies on demand forecasts, design-hour assumptions
+and capacity guidelines \cite{acrp25,deneufville2013}, while the underlying congestion
+phenomena are queueing phenomena \cite{little1961,gross2008}.
+
+This paper asks a deliberately narrow question that a simulator can answer honestly:
+\emph{given a fixed airport layout, a fixed synthetic demand process and a capital budget,
+which combination of facility construction and upgrades reduces a stated cost objective
+most, and how does that choice compare with doing nothing or with a simple bottleneck
+rule?} The question is answered by simulating every candidate plan, not by an analytic
+waiting-time formula.
+
+The contribution is methodological and empirical within the model, not a claim about real
+airports:
+\begin{enumerate}
+  \item an end-to-end, deterministic simulation of passenger demand, terminal flow,
+        flights, gates and boarding, with infrastructure economics;
+  \item a budget-constrained beam search over engine-validated construction and upgrade
+        actions, evaluated by the simulator itself, with no surrogate objective;
+  \item two baselines (no investment and a greedy bottleneck rule) evaluated on the same
+        demand realisations;
+  \item a reproducible experiment protocol in which plans are generated on planning seeds
+        that are disjoint from the evaluation seeds, removing the in-sample seed bias of a
+        single-seed study;
+  \item a complete artifact chain from configuration to raw JSONL records, aggregate
+        statistics, manuscript tables and figures.
+\end{enumerate}
+
+Section~\ref{sec:related} positions the work. Section~\ref{sec:model} describes the
+simulation, Section~\ref{sec:opt} formulates the optimisation problem, and
+Section~\ref{sec:design} describes the experiments. Section~\ref{sec:results} reports
+results, Section~\ref{sec:threats} discusses limitations, and Section~\ref{sec:conclusion}
+concludes.
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Airport terminal planning.}
+Terminal planning guidance relates demand forecasts and service standards to space and
+processing capacity \cite{acrp25,deneufville2013}. Odoni and de Neufville criticise
+standard area-per-passenger formulas for being insensitive to operational characteristics
+and traffic variability, and argue for procedures based on passenger flow sequences and
+dwell times \cite{odoni1992}. Our model follows that flow-sequence view: passengers move
+through stages, and capacity is attached to physical units rather than to a building area.
+
+\paragraph{Queueing and simulation.}
+Little's law connects the number in a system, arrival rate and time in system
+\cite{little1961}; classical queueing theory supplies the vocabulary of channels, service
+distributions and utilisation \cite{gross2008}. Because our terminal has finite storage,
+blocking and a flight schedule, closed-form results do not apply directly, and we use
+discrete-event simulation, whose methodology and validation practice are well established
+\cite{law2015,banks2010}. The simulator is deterministic given its seed: independent
+random streams are derived from explicit seeds, so a run can be reproduced exactly.
+
+\paragraph{Combinatorial search.}
+Choosing integer numbers of facilities and upgrades under a budget is a combinatorial
+optimisation problem \cite{nemhauser1988}. Exhaustive enumeration is impractical because
+every candidate requires a simulation. Beam search keeps a bounded set of partial
+solutions at each depth and is a standard heuristic in sequence search
+\cite{lowerre1976,russell2021}; simulated annealing is a well-known alternative for
+non-convex combinatorial objectives \cite{kirkpatrick1983}. We use beam search because it
+is deterministic, easy to audit, and naturally accommodates engine-enforced feasibility.
+
+\paragraph{Experiments and sensitivity.}
+The experiment grid follows factorial design practice \cite{montgomery2017}, and the
+service-variability study is a one-factor sensitivity analysis \cite{saltelli2008}.
+Intervals are computed with the Student-$t$ distribution \cite{casella2002}. We report
+paired differences because policies share demand realisations within a seed.
+
+\section{System and simulation model}
+\label{sec:model}
+
+The simulator is a Python package with no database or web dependency. The web application
+is a separate adapter. All parameters below are synthetic assumptions stored in versioned
+JSON configuration files.
+
+\subsection{Demand}
+\label{sec:demand}
+
+Demand is generated per origin--destination route and passenger category. For route $r$,
+category $c$ and simulation tick $t$, the request count is drawn from a Poisson
+distribution,
+\begin{equation}
+  N_{r,c}(t) \sim \operatorname{Poisson}\!\left(
+    \lambda_r \, \iota \, \tau(t) \, \delta(d(t)) \, \pi_c \, \Delta t
+  \right),
+\end{equation}
+where $\lambda_r$ is the route's base daily rate, $\iota$ the scenario demand intensity,
+$\tau(t)$ a normalised time-of-day multiplier, $\delta(d(t))$ a normalised day-of-week
+multiplier, $\pi_c$ the category share and $\Delta t$ the tick length in days. The
+time-of-day and day-of-week shapes have mean one, so expected daily demand per route is
+$\lambda_r \iota$. Five categories differ in willingness to pay, price sensitivity,
+flexibility, baggage probability, lead time and preferred hours. Requests are explicitly
+\emph{not} bookings: they are demand for travel, not seat inventory.
+
+\subsection{Terminal flow}
+
+Demand requests are converted to airport arrivals by a documented adapter: the arrival
+time is the request time plus a seeded offset, clamped to the simulation horizon. The
+terminal has two processing stages, check-in and security, each with one FIFO queue and
+one service channel per operational unit. A unit's nominal capacity $\kappa$ is expressed
+in passengers per hour, so the mean service time is $60/\kappa$ minutes. Service times are
+lognormal with a scenario-configured coefficient of variation,
+\begin{equation}
+  S \sim \operatorname{LogNormal}\!\left(\mu, \sigma^2\right), \qquad
+  \mathbb{E}[S] = \frac{60}{\kappa},
+\end{equation}
+which makes the facility catalogue's capacity authoritative and leaves only variability to
+the scenario. Passengers who require check-in and security traverse both; a passenger
+whose service starts after the horizon is reported as unresolved rather than assigned an
+invented completion time.
+
+After security, passengers enter a finite post-security waiting area with storage capacity
+$K$. If it is full, the security channel is released and the passenger waits upstream in a
+blocked state; occupancy never exceeds $K$. This models a real operational constraint that
+pure queueing models without storage would miss.
+
+Reported waiting time is queue entry to service start, excluding service. Utilisation is
+busy channel-minutes divided by available unit-minutes. Mean queue length is time-weighted
+and maximum queue length is the observed maximum. All metrics are defined once and reused
+by the optimiser and the experiments.
+
+\subsection{Flights, gates and boarding}
+
+A synthetic schedule defines flights with departure times and destinations. Flights are
+allocated to operational gates by a deterministic greedy interval rule: sort by departure
+and flight identifier, then take the first gate, by facility identifier, whose occupancy
+interval does not overlap. Gate occupancy runs from \GateBefore{} minutes before departure
+to \GateAfter{} minutes after. Boarding opens \BoardingLead{} minutes before departure and
+closes \BoardingClose{} minutes before.
+Passengers are matched to flights by destination and board FIFO, subject to seat capacity.
+Outcomes are disjoint and ordered: no scheduled flight, no gate, late boarding, no seat;
+passengers still in processing at the horizon are reported separately. No admitted
+passenger is silently dropped.
+
+\subsection{Infrastructure and economy}
+
+Four facility types are modelled: check-in counters (throughput), security lanes
+(throughput), gates (concurrent aircraft stands) and post-security waiting areas (storage).
+Table~\ref{tab:parameters} lists the synthetic capacities and costs. A waiting area
+requires at least one security lane. Construction and upgrades are instantaneous, a
+documented simplification. A rejected action (limit, prerequisite, upgrade ceiling or
+budget) raises an error and leaves the infrastructure state unchanged. Capital expenditure
+is charged once on success; operating cost is accrued as the inventory's hourly rate times
+a requested period. Available budget is starting capital minus capital spent minus accrued
+operating cost.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Synthetic facility catalogue. Capacities, costs and limits are illustrative
+  modelling assumptions, not observations from a real airport. Currency is INR.}
+  \label{tab:parameters}
+  \small
+  \input{generated/parameters.tex}
+\end{table}
+
+\section{Optimisation formulation}
+\label{sec:opt}
+
+\subsection{Decision variables and feasibility}
+
+Let $\mathcal{F}$ be the set of facility types and $n_f$ the current number of units of
+type $f$. A plan is $\pi = (x, y)$ with
+\begin{equation}
+  x_f \in \mathbb{Z}_{\ge 0}, \qquad y_f \in \mathbb{Z}_{\ge 0},
+\end{equation}
+where $x_f$ is the number of additional units of type $f$ to construct and $y_f$ the number
+of upgrade actions applied to distinct units of type $f$. A plan is realised canonically:
+construct in catalogue order, then apply upgrades to the lowest-numbered eligible units.
+This is sufficient because units of a type start with the same capacity, and it keeps every
+returned action a real engine action on a real facility identifier.
+
+Feasibility is not re-implemented in the optimiser. The plan is replayed through the
+engine's construction and upgrade transactions, so the constraints are enforced by the
+same code that enforces them in the game:
+\begin{align}
+  \sum_f \operatorname{capex}_f(x_f, y_f) &\le B, \\
+  n_f + x_f &\le n_f^{\max} && \forall f, \\
+  y_f &\le \text{eligible units of type } f && \forall f, \\
+  x_{\text{waiting}} > 0 &\Rightarrow n_{\text{security}} + x_{\text{security}} \ge 1.
+\end{align}
+Gates cannot be upgraded. A plan that the engine refuses is infeasible and is never scored.
+
+\subsection{Objective}
+
+For a plan $\pi$ and a demand realisation with seed $s$, the objective is a stated sum of
+monetary terms (all in INR):
+\begin{equation}
+  J(\pi; s) = c_w W(\pi;s) + H(\pi) + c_k K(\pi) + c_u U(\pi;s) + c_g G(\pi;s),
+  \label{eq:objective}
+\end{equation}
+where
+\begin{align}
+  W(\pi;s) &= \sum_{g \in \{\text{check-in},\,\text{security},\,\text{blocked}\}}
+              m_g(\pi;s)\, n_g(\pi;s), \\
+  H(\pi) &= T \sum_f o_f \, n_f^{\mathrm{final}}(\pi), \\
+  K(\pi) &= \operatorname{capex}(\pi), \\
+\end{align}
+with $T = \HorizonHours$ hours.
+$m_g$ is the mean wait at stage $g$ in minutes, $n_g$ the number of passengers with a
+recorded wait at that stage, $o_f$ the hourly operating cost per
+unit, $U$ the number of passengers still unresolved at the horizon and $G$ the number with
+no gate. The weights are $c_w = \WeightWait$ INR per passenger-minute,
+$c_k = \CapitalRate$, $c_u = \UnresolvedPenalty$ INR and $c_g = \NoGatePenalty$ INR. Service time is excluded from $W$. The capital budget is a
+hard constraint; the capital charge $c_k K$ is a synthetic short-run charge that discourages
+buying capacity whose waiting benefit is negligible. It is not an interest rate. Revenue,
+fares and profit are deliberately absent because the simulator does not model them.
+
+The reported objective of a plan is the mean of $J$ over its evaluation seeds. Because the
+objective is an average of simulation outputs, not an analytic function, it is noisy and
+piecewise constant in the integer decisions.
+
+\subsection{Search and baselines}
+
+\paragraph{Beam search.}
+The optimiser evaluates the empty plan, then expands every beam state by one construction of
+each facility type and one upgrade of each upgradeable type. Each candidate is realised
+through the engine and simulated on the planning seeds; infeasible candidates are discarded.
+The best \texttt{beam\_width} plans by objective (ties broken by lower capex, then
+lexicographic plan) form the next beam. The search stops at \texttt{max\_depth} or when no
+feasible expansion exists. Finalists are re-evaluated on all planning seeds and the lowest
+mean objective is recommended. Defaults are a beam width of \OptimiserBeam{} and a depth
+of \OptimiserDepth. This is a
+heuristic: no global optimality is claimed, and the test suite only checks it against
+exhaustive enumeration on a one-action instance.
+
+\paragraph{No investment.}
+The empty plan, which represents current facilities and budget.
+
+\paragraph{Greedy bottleneck.}
+A deterministic rule that repeatedly adds one unit of the measured bottleneck, in priority
+order: unallocated flights imply a gate; waiting-area blocking implies a waiting area;
+a mean check-in or security wait of at least 0.5 minutes implies that facility; otherwise
+unresolved processing implies a check-in counter. If construction is infeasible it tries an
+upgrade of the same type. It does not compare alternative actions, which is precisely what
+distinguishes it from the search.
+
+\section{Experimental design}
+\label{sec:design}
+
+\subsection{Factors and grid}
+
+Two experiments were run on the same base scenario, a deliberately constrained terminal
+with \InitialInventory. The base scenario starts with INR \BaseCapital, and experiment
+budgets override the available capital.
+
+\begin{itemize}
+  \item \textbf{Main grid}: demand intensity
+        $\{\DemandLow, \DemandBase, \DemandPeak\}$ crossed with capital budget
+        INR \BudgetTight{} and \BudgetStandard, at baseline service variability.
+        Three policies give \MainRuns{} successful runs.
+  \item \textbf{Service variability}: base demand, INR \BudgetStandard{} budget, and
+        check-in/security coefficients of variation
+        $\{\ServiceCheckBase,\ServiceSecurityBase\}$ versus
+        $\{\ServiceCheckHigh,\ServiceSecurityHigh\}$. Six policy cells and
+        \ServiceRuns{} successful runs.
+\end{itemize}
+
+Everything else is held fixed: routes, category mix, gate availability, schedule,
+facility catalogue, arrival offsets and objective weights. Scenario variants are
+re-validated after each override.
+
+\subsection{Seeds and pairing}
+
+Plans are generated and selected using \PlanningSeeds{} planning seeds
+(\PlanningSeedFirst--\PlanningSeedLast). \EvalSeeds{} evaluation seeds
+(\EvalSeedFirst--\EvalSeedLast) are never shown to the optimiser or the greedy rule. The configuration validator rejects any overlap between the two sets. This addresses
+a bias identified in the preceding milestone, where the scenario seed was also a validation
+seed. Every policy in a cell is evaluated on the same demand realisation for a given
+evaluation seed, so policy comparisons are paired.
+
+\subsection{Statistics}
+
+For each cell and policy we report the mean, sample standard deviation and a two-sided 95\%
+Student-$t$ confidence interval of the mean across the \EvalSeeds{} evaluation seeds.
+For each policy pair we report the paired per-seed difference in objective, its mean and
+95\% interval. With \EvalSeeds{} seeds these intervals describe variability in this sample.
+They are not corrected for multiple comparisons, no p-values are computed, and an interval
+that excludes zero is reported as exactly that rather than as proof of superiority. This
+conservatism is deliberate: several comparisons are made, and the simulator is synthetic.
+
+\subsection{Reproducibility}
+
+The entire chain is scripted:
+\begin{verbatim}
+python scripts/run_experiments.py --config data/experiments/main_grid.json
+python scripts/run_experiments.py --config \
+    data/experiments/service_variability.json
+python scripts/render_paper_assets.py
+\end{verbatim}
+Raw run records are append-only JSONL with a configuration hash, condition identifiers,
+seed, plan, solver metadata, timings and every metric, including the flow and boarding
+fingerprints of the engine run. Aggregation writes \texttt{summary.json} and
+\texttt{summary.csv}; the manuscript generator reads those files and writes
+\texttt{paper/generated/}. Table~\ref{tab:parameters} is generated from the facility
+catalogue, and all figures are byte copies of the saved experiment figures. The main-grid
+and service-variability configuration hashes are \texttt{\MainConfigHash} and
+\texttt{\ServiceConfigHash}. Generation provenance (git commit, Python and platform
+versions) is written to \texttt{paper/generated/provenance.tex}. A run resumes after
+interruption by skipping successful run keys.
+
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:main} reports the main grid. ``Wait'' is the mean recorded waiting time
+across check-in, security and blocked-upstream stages; ``Boarded'' counts passengers who
+board a flight. Intervals are 95\% confidence half-widths across \EvalSeeds{} seeds.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Main grid: demand level $\times$ capital budget $\times$ policy. Objective and
+  capex in INR, wait in minutes, boarded in passengers. Intervals are 95\% confidence
+  half-widths over \EvalSeeds{} evaluation seeds. All rows are synthetic simulation
+  outputs.}
+  \label{tab:main}
+  \scriptsize
+  \input{generated/main_results.tex}
+\end{table}
+
+\subsection{Waiting time and throughput}
+
+Figure~\ref{fig:waiting} shows the central result. With no investment, mean waiting time
+rises from \LowNoInvWait{} minutes at low demand to \BaseNoInvWait{} minutes at base demand
+and \PeakNoInvWait{} minutes at peak demand. Both investing policies reduce waiting by an order of magnitude wherever
+capacity is the binding constraint. At low demand the optimiser correctly declines to
+invest; the greedy rule still builds one counter, which raises the objective (paired
+difference \LowGreedyDiff{} INR, interval [\LowGreedyDiffLow, \LowGreedyDiffHigh]) because
+the capital and operating costs exceed the small waiting benefit.
+
+At base demand the optimiser's plan (\BaseOptPlan, for INR \BaseOptCapex) achieves a mean
+wait of \BaseOptWait{} minutes versus \BaseNoInvWait{} with no investment, and boards
+\BaseOptBoarded{} passengers versus \BaseNoInvBoarded. The greedy plan
+(\BaseGreedyPlan, for INR \BaseGreedyCapex) is close in objective. At peak demand and the larger budget, the greedy rule spends INR
+\PeakStdGreedyCapex{} on \PeakStdGreedyPlan, boards \PeakStdGreedyBoarded{} passengers and
+reaches a mean wait of \PeakStdGreedyWait{} minutes; the optimiser spends INR
+\PeakStdOptCapex{} on \PeakStdOptPlan{} and boards \PeakStdOptBoarded. Throughput and waiting
+therefore pull in different directions once capacity is abundant, which is why the
+objective must value both.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_waiting_time.png}
+  \caption{Mean passenger waiting time by demand condition and policy, faceted by capital
+  budget. Bars show the mean over \EvalSeeds{} evaluation seeds; whiskers are 95\%
+  confidence half-widths. Synthetic simulation data.}
+  \label{fig:waiting}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_throughput.png}
+  \caption{Passengers boarded by demand condition and policy. This is terminal throughput
+  to flights, not the number of demand requests. Synthetic simulation data.}
+  \label{fig:throughput}
+\end{figure}
+
+\subsection{Cost and investment}
+
+Figure~\ref{fig:operating} isolates operating cost. Because the hourly cost is a linear
+function of the final inventory, capacity that is built but rarely used is visible as a
+higher bar. Figure~\ref{fig:capex} plots capital expenditure against objective, with every
+demand level labelled. The shape is the expected trade-off: at low demand the empty plan
+sits at the origin and extra capital only adds cost; at base demand a small investment buys
+a large objective reduction; at peak demand the greedy rule buys too much of the wrong
+capacity.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_operating_cost.png}
+  \caption{Horizon operating cost implied by the final facility inventory. Synthetic
+  simulation data.}
+  \label{fig:operating}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_capex_vs_performance.png}
+  \caption{Capital expenditure versus objective, labelled by demand condition. Lower is
+  better. Vertical bars are 95\% confidence half-widths. Synthetic simulation data.}
+  \label{fig:capex}
+\end{figure}
+
+\subsection{Performance under varying demand}
+
+Figure~\ref{fig:objective} shows the objective as demand grows. The no-investment curve is
+steep and convex-looking in this range. The optimiser tracks it downward at every demand
+level it invests for, and its advantage over the greedy rule widens at peak demand. The
+paired comparisons in Table~\ref{tab:comparisons} quantify this: at peak demand and the
+standard budget the greedy rule's objective is worse by \PeakStdDiff{} INR (interval
+[\PeakStdDiffLow, \PeakStdDiffHigh]); at the tight budget the difference is
+\PeakTightDiff{} INR ([\PeakTightDiffLow, \PeakTightDiffHigh]).
+
+At base demand the picture is weaker. The optimiser's mean objective is
+\BaseOptObj{} INR with a 95\% interval of $\pm$\BaseOptCI, against \BaseGreedyObj{}
+$\pm$\BaseGreedyCI{} for the greedy rule. The paired difference is \BaseGreedyDiff{} INR
+with interval [\BaseGreedyDiffLow, \BaseGreedyDiffHigh], which includes zero. We therefore
+do not claim that the optimiser is better at base demand; the data do not support that
+claim at this sample size, even though the point estimate favours it.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_objective_vs_demand.png}
+  \caption{Objective under varying demand, faceted by budget. Markers are means over
+  \EvalSeeds{} seeds; bars are 95\% confidence intervals. Synthetic simulation data.}
+  \label{fig:objective}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Paired per-seed objective differences (baseline minus optimiser). Positive
+  values favour the optimiser. ``CI excludes 0'' reports an interval property, not a
+  significance test; no p-values were computed. Synthetic simulation data.}
+  \label{tab:comparisons}
+  \small
+  \input{generated/comparisons.tex}
+\end{table}
+
+\subsection{Service variability}
+
+Table~\ref{tab:service} and Figure~\ref{fig:service} report the service-variability
+study. Under baseline variability the optimiser's objective is \BaseOptObj{} INR; under
+high variability it is \VolatileOptObj{} INR, a small change. The greedy rule's objective
+moves from \BaseGreedyObj{} to \VolatileGreedyObj{} INR, and its paired difference versus
+the optimiser grows to \VolatileDiff{} INR ([\VolatileDiffLow, \VolatileDiffHigh]). Under
+these synthetic weights the optimiser's high-variability plan is \VolatileOptPlan, and the
+greedy plan is \VolatileGreedyPlan; the optimiser keeps both capital and operating cost
+lower.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Service-variability study at base demand and INR \BudgetStandard{} budget.
+  Intervals are 95\% confidence half-widths over \EvalSeeds{} evaluation seeds. Synthetic
+  simulation data.}
+  \label{tab:service}
+  \small
+  \input{generated/service_results.tex}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_service_variability.png}
+  \caption{Mean waiting time under baseline and high service-time variability. Synthetic
+  simulation data.}
+  \label{fig:service}
+\end{figure}
+
+\subsection{Variability across seeds}
+
+Figure~\ref{fig:seeds} shows every evaluation seed rather than only the mean. At peak
+demand the optimiser's objective ranges from \PeakOptSeedMin{} to \PeakOptSeedMax{} INR
+across the \EvalSeeds{} seeds, while the greedy rule is far tighter at the standard
+budget. Variability of the
+mean is therefore large enough that a single-seed comparison would be misleading. Reporting
+the full distribution is part of the result, not an appendix.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig_objective_by_seed.png}
+  \caption{Objective for every evaluation seed, by demand condition and policy. Boxes show
+  the median and interquartile range; markers show all \EvalSeeds{} seed values. Synthetic
+  simulation data.}
+  \label{fig:seeds}
+\end{figure}
+
+\subsection{Discussion}
+
+Three findings are robust within the model. First, the value of investment is
+demand-dependent: at \DemandLow$\times$ demand the correct decision is not to invest, and a
+bottleneck rule that always acts can destroy value. Second, when demand is high, the
+objective-based search buys a smaller and cheaper configuration than a rule that reacts to
+each bottleneck in turn; the rule's extra capacity raises operating cost and the capital
+charge more than it saves in waiting. Third, at moderate demand the advantage of search
+over the rule is small and not distinguishable at \EvalSeeds{} seeds. This last result is as
+important as the others: a paper that reported only the peak-demand cells would overstate
+the method's practical advantage.
+
+The results do not establish that beam search is a good optimiser in general, nor that
+these facility mixes are realistic. They establish that the simulator, the objective and
+the search are wired together consistently, and that the comparison can be reproduced and
+audited end to end.
+
+\section{Threats to validity and limitations}
+\label{sec:threats}
+
+\paragraph{Construct validity.}
+The objective is a synthetic weighted sum. Waiting time is valued at a fixed rate, capital
+at a fixed short-run charge and service failures at fixed penalties. Different weights
+would change the recommended plans and could reverse the base-demand comparison. Revenue,
+fares and passenger welfare are not modelled, so the objective is a cost proxy, not an
+economic welfare measure.
+
+\paragraph{Internal validity.}
+Every reported metric is an engine output; there is no analytic surrogate. Plans are
+generated on disjoint seeds, which removes seed-level selection bias, but each cell's plan
+is optimised at that cell's demand intensity, so performance is out-of-sample only with
+respect to seed realisation, not to the demand level. The optimiser is a heuristic and may
+miss better plans. The simulator has been validated against its own definitions and
+determinism checks, not against external data.
+
+\paragraph{External validity.}
+The study uses one synthetic airport, one route network, one schedule and one
+\HorizonHours{}-hour horizon. Facility capacities, costs, service distributions and demand levels are invented.
+Nothing here should be read as evidence about a specific real airport. The model also
+omits construction time, staffing shifts, disruptions, walking times and cancellations,
+each of which can matter operationally.
+
+\paragraph{Statistical validity.}
+There are \EvalSeeds{} evaluation seeds per cell, and several policy comparisons are made
+without multiplicity correction. Confidence intervals are reported to make the uncertainty
+visible, not to license significance claims. No p-values are computed, and intervals that
+exclude zero are described as interval evidence only.
+
+\paragraph{Reproducibility.}
+Results are deterministic given seed and configuration, and the artifact chain is scripted.
+The remaining dependence is environmental: Python and library versions are recorded in the
+raw manifest, but bitwise reproducibility across platforms is not guaranteed for
+floating-point simulation and plotting.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented a reproducible build--operate--optimise study of infrastructure investment in
+a synthetic airport terminal. A deterministic simulator produces demand, queues, finite
+waiting-area blocking, gate allocation and boarding; a beam search over engine-validated
+actions minimises a stated cost objective; and two baselines are evaluated on identical
+demand realisations with disjoint planning and evaluation seeds. The optimiser avoids
+wasteful investment at low demand and gives large objective reductions at peak demand,
+where it also outperforms a greedy bottleneck rule by a wide paired margin. At base demand
+the two investing policies are not distinguishable at the available sample size. We report
+this negative result explicitly, describe the synthetic assumptions in full, and release
+the configurations, raw records, aggregation code and manuscript generator so that every
+number in this paper can be regenerated.
+
+\section*{Data and code availability}
+The simulator, optimiser, experiment runner, saved raw records, derived summaries and the
+manuscript asset generator are part of the project repository. The commands in
+Section~\ref{sec:design} regenerate every table and figure. No external dataset is used.
+
+\begin{thebibliography}{99}
+
+\bibitem{acrp25}
+Transportation Research Board.
+\newblock \emph{Airport Passenger Terminal Planning and Design, Volume 1: Guidebook}.
+\newblock ACRP Report 25, National Academies Press, 2010.
+
+\bibitem{banks2010}
+J. Banks, J. S. Carson, B. L. Nelson, and D. M. Nicol.
+\newblock \emph{Discrete-Event System Simulation}, 5th edition.
+\newblock Pearson, 2010.
+
+\bibitem{casella2002}
+G. Casella and R. L. Berger.
+\newblock \emph{Statistical Inference}, 2nd edition.
+\newblock Duxbury, 2002.
+
+\bibitem{deneufville2013}
+R. de Neufville and A. R. Odoni.
+\newblock \emph{Airport Systems: Planning, Design, and Management}, 2nd edition.
+\newblock McGraw-Hill, 2013.
+
+\bibitem{gross2008}
+D. Gross, J. F. Shortle, J. M. Thompson, and C. M. Harris.
+\newblock \emph{Fundamentals of Queueing Theory}, 4th edition.
+\newblock Wiley, 2008.
+
+\bibitem{kirkpatrick1983}
+S. Kirkpatrick, C. D. Gelatt, and M. P. Vecchi.
+\newblock Optimization by simulated annealing.
+\newblock \emph{Science}, 220(4598):671--680, 1983.
+
+\bibitem{law2015}
+A. M. Law.
+\newblock \emph{Simulation Modeling and Analysis}, 5th edition.
+\newblock McGraw-Hill, 2015.
+
+\bibitem{little1961}
+J. D. C. Little.
+\newblock A proof for the queuing formula: $L = \lambda W$.
+\newblock \emph{Operations Research}, 9(3):383--387, 1961.
+
+\bibitem{lowerre1976}
+B. Lowerre and R. Reddy.
+\newblock The Harpy speech recognition system: performance with large vocabularies.
+\newblock \emph{Journal of the Acoustical Society of America}, 60(S1):S10--S11, 1976.
+
+\bibitem{montgomery2017}
+D. C. Montgomery.
+\newblock \emph{Design and Analysis of Experiments}, 9th edition.
+\newblock Wiley, 2017.
+
+\bibitem{nemhauser1988}
+G. L. Nemhauser and L. A. Wolsey.
+\newblock \emph{Integer and Combinatorial Optimization}.
+\newblock Wiley, 1988.
+
+\bibitem{odoni1992}
+A. R. Odoni and R. de Neufville.
+\newblock Passenger terminal design.
+\newblock \emph{Transportation Research Part A: Policy and Practice}, 26(1):27--35, 1992.
+
+\bibitem{russell2021}
+S. Russell and P. Norvig.
+\newblock \emph{Artificial Intelligence: A Modern Approach}, 4th edition.
+\newblock Pearson, 2021.
+
+\bibitem{saltelli2008}
+A. Saltelli, M. Ratto, T. Andres, F. Campolongo, J. Cariboni, D. Gatelli, M. Saisana,
+and S. Tarantola.
+\newblock \emph{Global Sensitivity Analysis: The Primer}.
+\newblock Wiley, 2008.
+
+\end{thebibliography}
+
+\end{document}

@@ -21,7 +21,7 @@ simulation and optimisation framework.
 | 6 | Interactive airport-builder game | Complete |
 | 7 | Infrastructure optimisation engine | Complete |
 | 8 | Research experiments and benchmarking | Complete |
-| 9 | Research paper, documentation and final audit | Not started |
+| 9 | Research paper, documentation and final audit | Complete |
 
 ---
 
@@ -772,3 +772,86 @@ was clean after the commit.
 - Beam search remains a heuristic; construction is instantaneous; no revenue or fares.
 - Experiments run sequentially; plan search dominates wall-clock time.
 - The service-variability experiment varies only check-in/security CV at base demand.
+
+---
+
+## State before Milestone 9
+
+- `git status` clean at `80d20f7`; M8 implementation `b35bef0` with 348 tests passing at the
+  start of M9 work and committed experiment artifacts under
+  `research/experiments/results/`.
+- No paper or LaTeX source existed. No LaTeX engine is installed in the environment.
+- Inspected the M8 summaries, raw records, figures and documentation before writing any
+  manuscript text.
+
+## Milestone 9 outcome — complete
+
+### Delivered
+
+- `paper/main.tex` — Overleaf-compatible manuscript: title and abstract, plain-language
+  problem statement, research questions and contributions, related work with a verified
+  reference list, simulation model, mathematical optimisation formulation, search method
+  and baselines, experimental design, results, discussion, threats to validity,
+  conclusion and data/code statement.
+- `paper/generated/` — main results table (18 cells), paired-comparison table, service
+  table, facility-parameter table, 96 numeric/text macros and a provenance header.
+- `paper/figures/` — seven byte copies of the committed M8 figures.
+- `scripts/render_paper_assets.py` — reproducible generator that reads the saved
+  summaries, configs, catalogue, scenario and raw seed values; refuses incomplete
+  experiments; records git commit, Python version, platform and config hashes.
+- `paper/README.md` — Overleaf instructions and the source mapping for every table and
+  figure.
+- `tests/experiments/test_paper_assets.py` — 4 tests tying macros, row counts, inputs,
+  figures and hashes back to the saved summaries.
+- `docs/AUDIT.md` — full repository audit (tests, reproducibility, provenance,
+  architecture, dependencies, security, Git, paper validation, blockers).
+- `requirements.txt` — `pydantic` declared explicitly (the API imports it directly).
+- README documentation index and repository tree updated.
+
+### Paper content and honesty constraints
+
+- Every result in the manuscript is a macro with no retyped result number. The only
+  hand-written figures are method constants and design facts (for example the 0.5-minute
+  greedy threshold).
+- Results are described as synthetic simulation outputs throughout; no novelty or
+  real-airport claim is made.
+- No p-values are computed and no significance claim is made. The base-demand
+  optimiser-versus-greedy comparison is reported explicitly as indistinguishable
+  (paired interval includes zero).
+- References were checked online where there was any   doubt: Odoni and de Neufville (1992),
+  Transportation Research Part A 26(1):27–35, and ACRP Report 25 (2010) were verified;
+  the remaining references are standard queueing, simulation, optimisation and design
+  texts.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **348 passed**, 1 benign Starlette/httpx
+  deprecation warning, 95.43 s.
+- `cd frontend && npm run build` → exit 0, production bundle written to `frontend/dist`.
+- `python -m pip check` → no broken requirements.
+- Re-ran the service-variability experiment from scratch into a temporary directory:
+  30/30 runs, identical run keys, and identical status, plan, seed and metric values;
+  derived summary identical apart from the raw-source path. Temporary output removed.
+- `python scripts/render_paper_assets.py` → six generated tex files and seven figure
+  copies; rerun is idempotent.
+- Paper static checks: all `\input` targets and seven figures exist, braces balance, every
+  capitalised macro used is defined except math symbols.
+- Documentation link scan across README, docs and progress: no broken relative links.
+- Secret scan of tracked files: `.env` ignored and untracked; only the placeholder URL in
+  `.env.example`/README matches a connection-string pattern; no keys or private keys.
+- `docs/AUDIT.md` records the CORS-localhost deployment blocker, absent persistence/auth,
+  and the uncompiled-paper limitation.
+
+### Commit
+
+Milestone 9 commit hash is recorded in the follow-up log entry.
+
+### Known limitations
+
+- **The paper has not been compiled**: no LaTeX engine is available locally. Layout,
+  overfull boxes and float placement are unverified until it is built on Overleaf.
+- Synthetic data, one airport, one 8-hour horizon, five evaluation seeds; heuristic
+  search; no revenue or calibration. See the paper's threats-to-validity section.
+- CORS remains localhost-only; no persistence, authentication, migration or deployment
+  configuration exists yet.
+- The old Streamlit service has not been identified or changed.

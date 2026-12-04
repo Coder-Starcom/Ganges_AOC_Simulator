@@ -669,6 +669,5 @@ hidden.
 
 ### Commit
 
-M7 verification commit: documentation and one clarifying comment only; its hash is
-recorded in the follow-up log entry. The working tree was clean at the M7 commit; the
+M7 verification commit `27a635b` (documentation and one clarifying comment only). The working tree was clean at the M7 commit; the
 separately started M8 work was stashed and kept out of this commit.

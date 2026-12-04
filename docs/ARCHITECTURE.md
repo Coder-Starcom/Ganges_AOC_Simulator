@@ -186,6 +186,25 @@ returns a `ScenarioRun` object. `write_run` persists `passengers.csv`, `summary.
 grouped demand CSVs. The runner contains no printing and no wall-clock logic, so it is
 safe to call from tests or later experiments.
 
+### `optimisation/`
+
+The Milestone 7 budget-constrained allocation layer. It is independent of the API and
+frontend and imports the engine in one direction only.
+
+- `plans.py` — immutable `Plan` (construction and upgrade counts by facility type) and
+  `realise_plan`, which replays the plan through the real M3 construction/upgrade
+  transactions. Infeasible plans return an explicit error and leave the caller's state
+  untouched.
+- `evaluation.py` — `ObjectiveConfig`, metric extraction and `evaluate_plan`, which runs
+  the real M4/M5 runners for every validation seed and computes waiting, operating,
+  capital-charge, unresolved and no-gate terms.
+- `solver.py` — `run_optimiser`, the beam search over engine-validated actions, the
+  deterministic greedy-bottleneck baseline and the no-investment baseline.
+- `reporting.py` — text and JSON result builders used by the CLI.
+
+No formula replaces a simulation result: every reported objective comes from an engine
+run, and the raw per-seed metrics are included in the JSON output.
+
 ### `api/`
 
 A FastAPI adapter over the engine, with no simulation formulas. `api/sessions.py` owns
@@ -229,14 +248,16 @@ demand.
 | API | `GameSession.snapshot()` | JSON-safe current state with metrics/bottleneck |
 | API | `GameSession.construct/upgrade/simulate` | validated mutation; errors leave state intact |
 | API | `GameSessionManager.create/get` | independent in-memory sessions |
+| CLI/tests | `plan_from_dict` / `Plan.with_*` | immutable investment intent |
+| CLI/tests | `realise_plan(state, catalog, plan)` | engine-verified plan or explicit infeasibility |
+| CLI/tests | `evaluate_plan(plan, scenario, state, catalog, seeds)` | mean objective plus per-seed engine metrics |
+| CLI | `run_optimiser(scenario_path, config)` | recommendation, baselines, solver status, no state mutation |
 | data validation | `run_validation(raw_dir, output_dir)` | deterministic report dict + files |
 | legacy dashboard | `legacy.aoc.views.*.render(...)` | unchanged rendering contract |
 | legacy DB tools | `database.config.require_database_url()` | one credential-loading point |
 
 ## Extension points for later milestones
 
-- `optimisation/` — policy comparison and budget-constrained optimisation (M7).
-- `simulation/optimisation` — engine-side evaluation policy shared by the optimizer.
 - `research/experiments/` — controlled experiment runner, baselines and statistics (M8).
 - `research/paper/` — generated tables, figures and the LaTeX paper (M9).
 - `simulation/flights/` — richer gate rules or boarding service times if a later

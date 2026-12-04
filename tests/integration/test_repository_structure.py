@@ -27,6 +27,7 @@ def test_expected_directories_and_raw_data_exist():
         "database",
         "docs",
         "legacy/aoc",
+        "optimisation",
         "scripts",
         "simulation/flights",
         "simulation/infrastructure",
@@ -35,6 +36,7 @@ def test_expected_directories_and_raw_data_exist():
         "tests/flights",
         "tests/infrastructure",
         "tests/operations",
+        "tests/optimisation",
         "tests/simulation",
     ]:
         assert (PROJECT_ROOT / relative).is_dir(), relative

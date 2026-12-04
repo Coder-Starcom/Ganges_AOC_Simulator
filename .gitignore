@@ -14,4 +14,5 @@ data/processed/flow_check/
 data/processed/flight_runs/
 data/processed/flight_check/
 data/processed/reproducibility/
+data/processed/optimisation_runs/
 data/processed/regenerated_*.csv

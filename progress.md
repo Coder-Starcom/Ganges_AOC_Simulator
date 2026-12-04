@@ -19,7 +19,7 @@ simulation and optimisation framework.
 | 4 | Passenger flow, queues and facility processing | Complete |
 | 5 | Flight operations, gates and boarding | Complete |
 | 6 | Interactive airport-builder game | Complete |
-| 7 | Infrastructure optimisation engine | Not started |
+| 7 | Infrastructure optimisation engine | Complete |
 | 8 | Research experiments and benchmarking | Not started |
 | 9 | Research paper, documentation and final audit | Not started |
 
@@ -543,3 +543,95 @@ Milestone 5 implementation commit: `45211bc (19 files changed). The working tree
 - Browser reconnect behaviour is implemented and documented but was not exercised in an
   automated browser.
 - No optimisation recommendations or plan acceptance (Milestone 7).
+
+---
+
+## State before Milestone 7 (recorded before implementation)
+
+- `git status` clean at `bb2ad3e` (M6). M3 infrastructure state is immutable and exposes
+  validated construct/upgrade actions, budgets and per-unit capacity; M4 `run_flow` and
+  M5 `run_flights` accept an injected infrastructure state and return per-passenger
+  timestamps plus summaries.
+- `flight_bottleneck` starts with 2 counters, 1 lane, 5 gates and 2 waiting areas and has
+  measured waiting, so it is a meaningful optimisation base. `flight_gate_constrained`
+  has scarce gates and is used to exercise the no-gate term.
+- No solver dependency exists in the project. The search is implemented in pure Python
+  over engine-evaluated plans; no scipy/pulp dependency was added.
+
+## Milestone 7 outcome — complete
+
+### Delivered
+
+- `optimisation/plans.py` — immutable `Plan` of construction/upgrade counts and
+  `realise_plan`, which replays the plan through the real M3 transactions. Canonical
+  order: construct by type, then upgrade the lowest-numbered eligible units. Engine
+  refusal (limit, prerequisite, budget, capacity ceiling) produces an explicit infeasible
+  result and never changes the caller's state.
+- `optimisation/evaluation.py` — documented objective, metric extraction and
+  `evaluate_plan`, which runs the real M4/M5 engine for every validation seed. No
+  surrogate or analytic waiting formula is used.
+- `optimisation/solver.py` — beam search over single engine-validated actions, the
+  no-investment and deterministic greedy-bottleneck baselines, budget override and
+  solver metadata. Finalists are re-evaluated on separate validation seeds.
+- `optimisation/reporting.py` and `scripts/optimise_airport.py` — auditable text and JSON
+  output with plan actions, final inventory, capex, feasibility, objective components,
+  passenger metrics, baselines, seeds, runtime and solver status.
+- `docs/OPTIMISATION.md`; README, architecture and structure tests updated.
+
+### Formulation
+
+Decision variables are construction counts and upgrade counts per facility type.
+Constraints are the M3 capital budget, facility limits, prerequisites and upgrade
+ceilings. The objective is a documented sum of waiting-time cost (INR 25 per
+passenger-minute), horizon operating cost, a 2% capital charge, unresolved-passenger
+penalty (INR 1,000) and no-gate penalty (INR 5,000), averaged over validation seeds.
+Every weight is a synthetic assumption.
+
+### Actual results (search seed 202; validation 202–204)
+
+`flight_bottleneck`:
+
+| Policy | Objective (INR) | Capex (INR) | Mean wait | p95 | Unresolved | Boarded | No gate |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| No investment | 353,449 | 0 | 4.76 | 38.57 | 120 | 271 | 0 |
+| Greedy bottleneck | 271,880 | 4,250,000 | 0.02 | 0.25 | 2 | 310 | 0 |
+| Optimiser | 173,462 | 1,100,000 | 0.16 | 1.29 | 1 | 310 | 0 |
+
+Recommended plan: construct 2 check-in counters; upgrade 2 counters and 1 security lane.
+Final inventory 4 counters (one partly upgraded), 1 lane, 5 gates, 2 waiting areas;
+91 plan evaluations in 28.0 s.
+
+`flight_gate_constrained` (default weights):
+
+| Policy | Objective (INR) | Capex (INR) | Boarded | No gate |
+|---|---:|---:|---:|---:|
+| No investment | 767,573 | 0 | 243 | 127 |
+| Greedy bottleneck | 572,880 | 18,500,000 | 310 | 0 |
+| Optimiser | 457,573 | 8,000,000 | 289 | 29 |
+
+Recommended plan: one additional gate (91 evaluations, 45.0 s). The optimiser accepts
+some denied boarding because the gate's capital charge and operating cost exceed the
+remaining no-gate penalty under the stated synthetic weights; this is reported, not
+hidden.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **321 passed in 50.39s** (301 M1–M6 tests +
+  20 M7 plan/evaluation/solver tests).
+- Optimiser tests cover engine-validated construction/upgrade realisation, budget and
+  facility-limit refusal, upgrade ceilings, deterministic repeat runs, baseline validity,
+  no mutation of active state, infeasible zero budget, objective recomputation from
+  reported components, and equality with exhaustive enumeration on a one-action
+  instance.
+- `scripts/optimise_airport.py` ran on both scenarios and wrote a JSON result to
+  `data/processed/optimisation_runs/` (gitignored); the JSON was reloaded and its plan,
+  objective, capex, seeds and baseline objectives were checked.
+
+### Known limitations
+
+- Beam search is a heuristic; no global optimality is claimed. Exhaustive verification is
+  limited to small instances.
+- Demand uncertainty in M7 is seed variation at fixed demand intensity; M8 varies demand
+  levels and uses repeated seeds.
+- The objective ignores revenue and fares; all weights are synthetic.
+- The optimiser is CLI-only. No recommendation is shown or auto-built in the game UI.

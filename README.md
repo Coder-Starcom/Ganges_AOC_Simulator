@@ -6,15 +6,17 @@ research framework. The long-term question is:
 > How can airports allocate infrastructure resources to handle changing passenger
 > demand while controlling operating costs and passenger waiting times?
 
-The project is built in nine milestones. **Milestones 1–6 are complete**: the repository
+The project is built in nine milestones. **Milestones 1–7 are complete**: the repository
 is restructured and validated; a deterministic passenger-demand engine runs on a
 configurable clock; a single airport has a typed facility inventory with validated
 construction/upgrade actions and capital/operating costs; passengers flow through finite
 check-in and security capacity into a bounded post-security area; scheduled flights
-receive deterministic gate allocations and board passengers with explicit outcomes; and
-an interactive React/PixiJS game over a FastAPI backend lets the player build facilities,
-run the simulation and inspect the measured results. Milestones 7–9 (optimisation,
-experiments, research package) have not started.
+receive deterministic gate allocations and board passengers with explicit outcomes; an
+interactive React/PixiJS game over a FastAPI backend lets the player build facilities,
+run the simulation and inspect the measured results; and a budget-constrained optimiser
+searches construction/upgrade plans with the real simulator and compares them with
+greedy and no-investment baselines. Milestones 8–9 (experiments, research package) have
+not started.
 
 ## Repository layout
 
@@ -39,7 +41,8 @@ GANGES_AIRPORT/
 │   ├── infrastructure/        # facilities, construction transactions, economy
 │   ├── operations/            # arrivals, queues, service, flow metrics
 │   └── flights/               # schedule, gate allocation, boarding
-├── scripts/                   # validation, scenario and infrastructure CLIs
+├── optimisation/              # budget-constrained plan search and baselines
+├── scripts/                   # validation, scenario, flow, flight and optimiser CLIs
 ├── database/                  # PostgreSQL schema, config, migrations
 ├── legacy/aoc/                # retained airline booking/pathfinding dashboard
 ├── research/                  # EDA, database inspection, experiment workspace
@@ -48,13 +51,14 @@ GANGES_AIRPORT/
 │   ├── infrastructure/
 │   ├── operations/
 │   ├── flights/
+│   ├── optimisation/
 │   ├── api/
 │   └── integration/
 └── docs/                      # architecture, data dictionary, APIs, validation, migration
 ```
 
-`optimisation/` and the remaining research folders are reserved for later milestones and
-are intentionally not filled with placeholder code.
+The remaining `research/` folders are reserved for later milestones and are intentionally
+not filled with placeholder code.
 
 ## Quickstart
 
@@ -100,7 +104,8 @@ python scripts/reproducibility_experiment.py --scenario data/scenarios/normal_de
 ```
 
 Demand requests are deliberately **not** bookings. The demand engine stops at the
-request/candidate-itinerary stage. Boarding, gates and optimisation are later milestones.
+request/candidate-itinerary stage; the separate flow and flight runners model what
+happens to those passengers inside the terminal.
 
 ### Run the passenger-flow scenarios
 
@@ -146,6 +151,21 @@ operating-cost estimate. All costs and capacities are synthetic assumptions from
 `data/config/facility_catalog.json`; they do not describe the real airport. Construction
 is refused when it would exceed a facility limit, miss a prerequisite, or exceed the
 available budget, and a refused action changes nothing.
+
+### Optimise infrastructure spending
+
+```bash
+python scripts/optimise_airport.py --scenario data/scenarios/flight_bottleneck.json
+python scripts/optimise_airport.py \
+  --scenario data/scenarios/flight_gate_constrained.json \
+  --seeds 202,203,204 --json data/processed/optimisation_gate.json
+```
+
+This evaluates construction and upgrade plans with the real flow/flight engine under a
+capital budget and compares the recommendation with a no-investment and a greedy
+bottleneck baseline. It never changes the game state. Objective weights, capacities and
+costs are synthetic assumptions documented in
+[`docs/OPTIMISATION.md`](docs/OPTIMISATION.md).
 
 ### Run tests
 
@@ -218,6 +238,7 @@ still useful and the dashboard remains runnable.
 - [`docs/INFRASTRUCTURE.md`](docs/INFRASTRUCTURE.md) — facilities, capacity units, construction economy
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — arrivals, queues, blocking, metric definitions
 - [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding, outcome definitions
+- [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) — formulation, objective, search method, baselines
 - [`docs/GAME.md`](docs/GAME.md) — game setup, controls, session policy, playback and limitations
 - [`docs/API.md`](docs/API.md) — game API endpoints, validation and snapshots
 - [`docs/DATA_VALIDATION.md`](docs/DATA_VALIDATION.md) — validation findings and provenance

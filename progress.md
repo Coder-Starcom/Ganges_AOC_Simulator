@@ -971,7 +971,7 @@ queues, gates and boarding come from the existing engine.
 
 ### Commit
 
-`/ideal` commit hash is recorded in the follow-up log entry.
+`/ideal` commit `3b94a53` (13 files). The working tree was clean after the commit.
 
 ### Limitations
 
@@ -979,3 +979,48 @@ queues, gates and boarding come from the existing engine.
 - One seed and one schedule; success is judged by the player from live metrics.
 - Not deployed; the Render services still require the owner's account and environment
   values.
+
+---
+
+## Render deployment attempt and Streamlit retirement — blocked on account access
+
+### Access check actually performed
+
+- `git remote -v` → `github.com/Coder-Starcom/Ganges_AOC_Simulator.git`.
+- `command -v render` → not installed.
+- `RENDER_API_KEY` and `RENDER_TOKEN` → both absent.
+- No Render service URL, service name or Streamlit URL is present in the tracked repository.
+
+No deployment was attempted and no Render service was created, modified or suspended. No
+public URL or deployment result is claimed.
+
+### Deployment assets ready
+
+- `render.yaml`: free Python web service `ganges-airport-api` and free static site
+  `ganges-airport-web`, with health check, SPA rewrite for `/ideal`, and explicit env vars.
+- Backend serves `GET /ideal` locally and CORS is environment-driven.
+- Frontend reads `VITE_API_BASE` at build time and derives the WebSocket base.
+- Local verification: production build, 356 tests, health/CORS/static checks, full
+  `/ideal` launch in headless Chrome, and a game smoke test.
+
+### Old Streamlit service
+
+The service could not be identified because Render is not accessible from this
+environment. It was **not** deleted or disabled, and `legacy/aoc/` is untouched. Exact
+identification and suspension/deletion steps are in `docs/DEPLOYMENT.md` section 9. The
+legacy airline P&L/IROPS/route dashboards are not reproduced by the new game, so permanent
+deletion should wait for a product decision.
+
+### Secret rotation reminder
+
+The Neon connection string was exposed in an earlier session. Rotate the Neon password in
+the Neon console before attaching the database to Render, then update the ignored local
+`.env` and the Render environment variable. Do not commit or paste the new value. No
+Neon migration, write or connection was performed in this task.
+
+### Next actions requiring the owner
+
+1. Rotate the exposed Neon password.
+2. Create the Blueprint in the Render dashboard and set `CORS_ORIGINS` and `VITE_API_BASE`.
+3. Rebuild the static site, run the section 6 checklist, and record the real URLs.
+4. Identify the old Streamlit service, suspend it, verify the new app, then delete it.

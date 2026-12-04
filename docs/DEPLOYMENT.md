@@ -40,7 +40,8 @@ public URL exists and no endpoint below has been tested against Render.
    - Root directory: `frontend`
    - Build: `npm ci && npm run build`
    - Publish path: `./dist`
-   - Rewrite `/*` to `/index.html` so client-side routes resolve.
+   - Rewrite `/*` to `/index.html` so client-side routes (`/`, `/ideal`) resolve on direct
+     navigation and refresh.
    - Build-time variable: `VITE_API_BASE=https://<backend-host>`.
 2. **`ganges-airport-api`** — Render Web Service.
    - Runtime: Python 3.12
@@ -102,29 +103,64 @@ suffix; use the actual dashboard URLs.
 
 1. `GET https://<api-host>/api/health` returns HTTP 200 and `{"status":"ok"}`.
 2. `GET https://<web-host>/` returns the built app.
-3. Browser console shows no CORS errors.
-4. Creating a game, constructing a facility, starting the simulation and advancing the
+3. `GET https://<web-host>/ideal` returns the app and refreshes on `/ideal` without a 404.
+4. Browser console shows no CORS errors.
+5. Creating a game, constructing a facility, starting the simulation and advancing the
    clock all work, and network requests target the API host.
-5. A WebSocket connection to `wss://<api-host>/ws/games/<id>` receives a snapshot.
-6. Stopping the API (or waiting for sleep) produces a clear UI error rather than a silent
+6. On `/ideal`, **Take the operations desk** launches `ideal_morning` and **Start
+   simulation** reaches the running state.
+7. A WebSocket connection to `wss://<api-host>/ws/games/<id>` receives a snapshot.
+8. Stopping the API (or waiting for sleep) produces a clear UI error rather than a silent
    failure, and recovery works after the service wakes.
-7. `git status` is clean and no `.env` or credential is tracked.
+9. `git status` is clean and no `.env` or credential is tracked.
 
 ## 7. Local verification performed (not Render)
 
 - `npm run build` succeeds and writes `frontend/dist`.
-- `python -m pytest -q` passes.
+- `python -m pytest -q` → 356 passed.
 - The API is started locally with `CORS_ORIGINS` set to a test origin; health, CORS
   preflight, game creation, construction and simulation are exercised.
-- The backend serves the built frontend at `/` when `frontend/dist` exists.
+- The backend serves the built frontend at `/` and `/ideal` when `frontend/dist` exists.
 - `scripts/smoke_game.py` passes against the local server.
+- Headless Chrome against the local server: `/ideal` renders, **Take the operations desk**
+  switches the scenario to `ideal_morning`, **Start simulation** reaches the running state
+  with a live WebSocket, and reloading `/ideal` renders the briefing again.
 
 These checks establish local readiness only. They do not prove that Render will build or
 run the services, and no deployment success is claimed.
 
-## 8. Not done (requires approval or credentials)
+## 8. Current deployment status
 
-- Creating or modifying Render services.
-- Setting real CORS/API URLs.
-- Adding `DATABASE_URL` or any database persistence.
-- Retiring the old Streamlit service.
+**Not deployed.** A Render CLI is not installed, no `RENDER_API_KEY`/`RENDER_TOKEN` is
+present, and no Render service is configured from this environment. There is no public URL
+to report. Creating the Blueprint must be done from the owner's Render dashboard using the
+steps above.
+
+## 9. Retiring the old Streamlit service
+
+No old Streamlit URL or Render service name exists in the repository, and Render cannot be
+queried from this environment, so the old service could not be identified or verified. It
+has not been modified, disabled or deleted.
+
+To identify and retire it once the new app is live:
+
+1. In the Render dashboard, open **Services** and find the service whose start command is
+   `streamlit run app.py` (or whose repository is this project and whose runtime is
+   Python/Streamlit). Note its exact name and URL.
+2. Confirm the new frontend and API are live and the `/ideal` and normal game flows pass
+   the checklist in section 6.
+3. In that service's **Settings**, choose **Suspend** first (reversible), then verify the
+   new app is unaffected.
+4. Only after suspension is confirmed, delete the old service. Do not delete the
+   `legacy/aoc/` source directory.
+
+Because the new app does not reproduce the legacy airline P&L, IROPS and route-network
+dashboards, confirm those are no longer required before permanent deletion.
+
+## 10. Neon
+
+The application does not connect to Neon. Do not add `DATABASE_URL` to either Render
+service for this milestone. The Neon connection string was exposed in an earlier session;
+**rotate the database password in the Neon console before attaching it to Render**, then
+update the ignored local `.env` and the Render environment variable. Never commit or paste
+the new value into documentation, logs or the frontend.

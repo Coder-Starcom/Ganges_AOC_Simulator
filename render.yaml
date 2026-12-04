@@ -27,7 +27,6 @@ services:
   - type: web
     name: ganges-airport-web
     runtime: static
-    plan: free
     rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist

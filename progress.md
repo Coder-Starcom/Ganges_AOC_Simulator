@@ -760,7 +760,8 @@ Paired per-seed differences (baseline minus optimiser):
 
 ### Commit
 
-Milestone 8 commit hash is recorded in the follow-up log entry.
+Milestone 8 implementation commit `b35bef0` (45 files, 8,669 insertions). The working tree
+was clean after the commit.
 
 ### Known limitations
 

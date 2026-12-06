@@ -1180,7 +1180,11 @@ install was interrupted by the earlier disk exhaustion and is being retried with
 | P-04 digital twin + workspaces | TWIN-UI-01..04, RES-01..06 | Complete | `npm test` → 17 passed; production build; 7 headless captures | `5e89080` |
 | P-05 tests/screenshots/docs | TEST-01..03, DOC-01..02 | Complete | full backend 374 passed; frontend 17 passed; 7 screenshots regenerated | `eae450b` |
 | P-06 results comparison guard | RES-07 | Complete | typecheck + build; screenshot review | `f3b073f` |
-| P-07 log sync (final commit hashes) | DOC-02 | Complete | `git log` / `git status` verification | this commit |
+| P-07 log sync (final commit hashes) | DOC-02 | Complete | `git log` / `git status` verification | `2a03e07` |
+| P-08 deployment API fix | API-05 | Complete | 22 frontend tests; split-origin browser check; 13 API tests | `aceff89` |
+| P-09 workstation documentation | DOC-03 | Complete | typecheck; local link check | `7bc1fda` |
+| P-10 game cleanup | CLEAN-01 | Complete | 354 backend, 22 frontend, typecheck and build | `5d98731` |
+| P-11 final verification/log sync | CLEAN-02 | Complete | full suites rerun on cleanup commit; route probes | this commit |
 
 ### Completed phase: P-03/P-04 — frontend design system, shell, 3D twin and workspaces
 
@@ -1431,3 +1435,46 @@ Also:
   URLs split across lines).
 - Cleanup does not touch engine behaviour, scenarios, optimisation, experiment
   artefacts, research endpoints or deployment files beyond comments.
+
+## Final verification on cleanup commit — 2026-12-06
+
+Verified against `5d98731` (working tree at the time of the run):
+
+- `.venv/Scripts/python.exe -m pytest -q` → **354 passed**, 1 Starlette
+  deprecation warning, 157.38 s. This is the full backend suite.
+- `cd frontend && npm test` → **22 passed** in 4 files, including the five
+  `api.test.ts` regressions for `VITE_API_BASE` normalisation, configured API
+  requests, same-origin fallback, export URLs and HTML-response diagnostics.
+- `npm run typecheck` → passed (`tsc --noEmit`).
+- `npm run build` → passed; only the existing chunk-size advisory.
+
+Direct route probe with `fastapi.testclient` on the cleaned app:
+
+| Request | Result |
+|---|---|
+| `GET /api/health` | `200` |
+| `GET /api/research/scenarios` | `200` |
+| `GET /api/research/runs` | `200` |
+| `GET /api/scenarios` | `404` (retired) |
+| `GET /api/games/x` | `404` (retired) |
+| `POST /api/games` | `405` (no game route; static mount rejects the method) |
+| `GET /` | `200 text/html` (built frontend) |
+
+### Deployment status (not redeployed)
+
+- Live pre-fix evidence remains: `https://ganges-airport-web.onrender.com/api/health`
+  returns `200 text/html`, and the live bundle contains relative `/api` paths.
+- Live API is healthy: `https://ganges-airport-api.onrender.com/api/health` returns
+  `200 application/json`.
+- No deploy, push or production setting change was made. The deployed dashboard
+  is **not verified fixed**; the static site must be rebuilt with
+  `VITE_API_BASE=https://ganges-airport-api.onrender.com` after approval.
+
+### Commit map
+
+| Phase | Commit |
+|---|---|
+| API origin fix and regression tests | `aceff89` |
+| Research workstation documentation | `7bc1fda` |
+| Game surface and legacy docs cleanup | `5d98731` |
+| Final verification/log sync | this commit |

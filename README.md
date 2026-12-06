@@ -221,6 +221,7 @@ Regenerate them against a running server:
 
 ## Documentation
 
+- [`docs/RESEARCH_WORKSTATION.md`](docs/RESEARCH_WORKSTATION.md) — detailed dashboard guide: workflow, workspaces, metrics, persistence and deployment
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module responsibilities
 - [`docs/API.md`](docs/API.md) — game and research endpoints
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — queues, blocking and metrics

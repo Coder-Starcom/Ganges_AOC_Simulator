@@ -1360,3 +1360,27 @@ The deployed static site still serves the old bundle. The fix takes effect only
 after the static site is rebuilt/redeployed with `VITE_API_BASE` set to
 `https://ganges-airport-api.onrender.com`. No production setting was changed and
 no deployment was performed, so the live dashboard is **not** verified as fixed.
+
+## Research dashboard documentation — 2026-12-06
+
+Added a dedicated long-form guide, `docs/RESEARCH_WORKSTATION.md`, covering:
+
+- research purpose, intended workflow and component boundaries;
+- engine → twin → research service → API → frontend data flow;
+- every workspace and its controls;
+- scenario/run configuration fields and constraints;
+- optimisation parameters, objective, baselines and interpretation;
+- metric definitions, replay rules and twin provenance;
+- persistence across restarts/redeploys;
+- local setup, environment variables, tests and Render deployment;
+- assumptions, limitations and troubleshooting.
+
+Also:
+
+- Rewrote `docs/DEPLOYMENT.md` for the current two-service Render topology,
+  including the SPA rewrite, required `VITE_API_BASE`, expected API-root 404 and
+  verification commands.
+- Linked the new guide from `README.md`.
+- Completed the in-app API table (`catalog`, experiment detail, optimisation list).
+- Documented that the deployed dashboard still needs a static rebuild to receive
+  the API fix; no production change was made.

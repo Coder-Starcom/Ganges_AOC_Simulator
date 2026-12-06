@@ -1300,3 +1300,63 @@ No unfinished implementation phase remains. P-05 commits the screenshots,
 README/API documentation and capture script; P-06 commits the Results comparison
 guard; P-07 records the final hashes. Optional future work, not started: durable
 database-backed run storage, authentication, and a server-side screenshot job.
+
+## API failure hotfix — 2026-12-06
+
+### Reproduction against the deployed services
+
+Actual requests (not inferred):
+
+| Request | Result |
+|---|---|
+| `https://ganges-airport-web.onrender.com/api/health` | `200`, `Content-Type: text/html`, body starts `<!doctype html>` |
+| `https://ganges-airport-web.onrender.com/` | `200`, SPA `index.html` |
+| `https://ganges-airport-api.onrender.com/api/health` | `200`, `application/json`, `{"status":"ok"}` |
+| `https://ganges-airport-api.onrender.com/` | `404`, `application/json`, `{"detail":"Not Found"}` (expected; no root route) |
+| Deployed `/assets/index-BIKoPMI2.js` | contains `/api/research/scenarios`, no API origin string |
+| CORS preflight from the web origin | `200`, `access-control-allow-origin: https://ganges-airport-web.onrender.com` |
+
+The Render static site rewrites `/*` to `/index.html`, so every relative `/api/...`
+request returns `200 text/html`. The client then attempted `response.json()` on
+HTML, producing `Unexpected token '<', "<!doctype "...`. The health request was
+also HTML, which is why the header showed **API offline** even though Render's
+health check on the API service logged `200 OK`.
+
+### Root cause
+
+`frontend/src/api.ts` used relative paths exclusively. The Render blueprint,
+`.env.example` and `docs/DEPLOYMENT.md` all specify a build-time `VITE_API_BASE`,
+but the frontend rewrite never read it. This was a client-side regression, not a
+missing backend endpoint and not the API root 404.
+
+### Fix
+
+- `frontend/src/api.ts` reads `VITE_API_BASE`, normalises a full origin or bare
+  host (adds `https://`, strips trailing slashes) and prefixes every API request
+  and export link.
+- Empty value keeps same-origin behaviour for `uvicorn` serving `frontend/dist`.
+- Non-JSON responses now raise an actionable `ApiError` naming the URL, content
+  type and `VITE_API_BASE`, instead of a raw JSON syntax error.
+- `frontend/src/lib/__tests__/api.test.ts` adds 5 regression tests: base
+  normalisation, configured origin, export links, same-origin fallback, and the
+  HTML-response diagnostic.
+
+### Verification
+
+- `cd frontend && npm test` → **22 passed** (4 files; 5 new API tests).
+- `npm run typecheck` → passed.
+- Production build with `VITE_API_BASE=http://127.0.0.1:8000` embeds the origin.
+- Split-origin reproduction (Vite preview on `:5173` with SPA fallback, API on
+  `:8000`): a headless browser loaded scenarios, optimisation and overview.
+  Network records showed `200 application/json` for `/api/health`, scenarios,
+  runs, experiments, `/optimisations`, scenario detail, and the twin payload;
+  zero load failures and no "Something went wrong"/"API offline" text.
+- `.venv/Scripts/python.exe -m pytest tests/api -q` → see commit report below.
+- Backend code is unchanged by this fix.
+
+### Remaining limitation
+
+The deployed static site still serves the old bundle. The fix takes effect only
+after the static site is rebuilt/redeployed with `VITE_API_BASE` set to
+`https://ganges-airport-api.onrender.com`. No production setting was changed and
+no deployment was performed, so the live dashboard is **not** verified as fixed.

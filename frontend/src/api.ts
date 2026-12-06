@@ -17,17 +17,46 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Normalise the deployment API origin. Render supplies a bare host via
+ * `VITE_API_BASE`; local builds leave it empty and use the same origin.
+ */
+export function resolveApiBase(value: string | undefined): string {
+  const raw = (value ?? "").trim();
+  if (!raw) return "";
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withScheme.replace(/\/+$/, "");
+}
+
+export const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE);
+
+export function apiPath(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = apiPath(path);
   let response: Response;
   try {
-    response = await fetch(path, init);
+    response = await fetch(url, init);
   } catch {
     throw new ApiError(
-      "Cannot reach the research API. Check that the backend is running.",
+      "Cannot reach the research API. Check that the backend is running and CORS allows this origin.",
       0,
     );
   }
-  if (!response.ok) {
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!response.ok || !contentType.includes("application/json")) {
+    if (!contentType.includes("application/json")) {
+      const preview = (await response.text()).slice(0, 80).replace(/\s+/g, " ");
+      throw new ApiError(
+        `Expected JSON from ${url} but received ${contentType || "an unknown content type"}. ` +
+          `This usually means the request reached the frontend's static host; ` +
+          `set VITE_API_BASE to the API origin. Response starts: ${preview}`,
+        response.status,
+      );
+    }
     let detail = `${response.status} ${response.statusText}`;
     try {
       const body = await response.json();
@@ -101,7 +130,11 @@ export const api = {
       {},
     ),
   runExportUrl: (id: string, format: "csv" | "json") =>
-    `/api/research/runs/${encodeURIComponent(id)}/export?format=${format}`,
+    apiPath(
+      `/api/research/runs/${encodeURIComponent(id)}/export?format=${format}`,
+    ),
   experimentExportUrl: (id: string, format: "csv" | "json") =>
-    `/api/research/experiments/${encodeURIComponent(id)}/export?format=${format}`,
+    apiPath(
+      `/api/research/experiments/${encodeURIComponent(id)}/export?format=${format}`,
+    ),
 };

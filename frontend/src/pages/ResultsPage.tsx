@@ -53,9 +53,14 @@ export default function ResultsPage({
 
   useEffect(() => {
     if (selected.length || !runs.length) return;
-    const initial = [selectedRunId, runs.find((row) => row.id !== selectedRunId)?.id]
-      .filter((value): value is string => Boolean(value));
-    setSelected(initial.slice(0, 2));
+    const primary =
+      runs.find((row) => row.id === selectedRunId) ?? runs[0];
+    const companion = runs.find(
+      (row) => row.id !== primary.id && row.scenario_id === primary.scenario_id,
+    );
+    setSelected(
+      [primary.id, companion?.id].filter((value): value is string => Boolean(value)),
+    );
   }, [runs, selectedRunId, selected.length]);
 
   useEffect(() => {
@@ -91,6 +96,15 @@ export default function ResultsPage({
     () => runs.filter((run) => selected.includes(run.id)),
     [runs, selected],
   );
+  const scenarioIds = useMemo(
+    () => new Set(chosen.map((run) => run.scenario_id)),
+    [chosen],
+  );
+  const durations = useMemo(
+    () => new Set(chosen.map((run) => run.config.duration_minutes)),
+    [chosen],
+  );
+  const crossScenario = scenarioIds.size > 1 || durations.size > 1;
   const grid = useMemo(() => {
     const first = chosen.map((run) => twins[run.id]).find(Boolean);
     return first?.series.times ?? [];
@@ -132,6 +146,18 @@ export default function ResultsPage({
       />
 
       {error ? <ErrorState message={error} /> : null}
+
+      {crossScenario ? (
+        <div className="warning-banner" role="status">
+          <strong>Cross-scenario comparison</strong>
+          <span>
+            The selected runs do not share the same scenario or window length
+            ({[...scenarioIds].join(", ")}). Differences below mix scenario design
+            with policy effects and are not like-for-like comparisons. Select runs
+            from the same scenario for a valid comparison.
+          </span>
+        </div>
+      ) : null}
 
       <Panel
         title="Select runs"

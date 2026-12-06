@@ -17,11 +17,14 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from api.research import research_error_handler, router as research_router
 from api.sessions import GameError, GameSessionManager
+from research.dashboard import ResearchError
 from simulation.infrastructure.facilities import FacilityType, InfrastructureError
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -56,9 +59,14 @@ def cors_origins() -> list[str]:
 
 app = FastAPI(
     title="Ganges Airport API",
-    version="0.6.0",
-    description="Interactive airport construction and simulation over the Python engine.",
+    version="0.7.0",
+    description=(
+        "Airport operations research API and 3D digital-twin payloads over the "
+        "Python simulation engine, plus the legacy game-session endpoints."
+    ),
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+app.include_router(research_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(),
@@ -78,6 +86,9 @@ async def game_error_handler(_request, exc: GameError):
 @app.exception_handler(InfrastructureError)
 async def infrastructure_error_handler(_request, exc: InfrastructureError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+app.add_exception_handler(ResearchError, research_error_handler)
 
 
 class CreateGameRequest(BaseModel):

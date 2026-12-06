@@ -1178,8 +1178,9 @@ install was interrupted by the earlier disk exhaustion and is being retried with
 | P-02 research API | API-01..04, INT-01 | Complete | targeted API+twin → 18 passed; full suite → 374 passed | `e9b67cb` |
 | P-03 frontend shell + client | UI-01, UI-02 | Complete | `npm run typecheck`, `npm run build` | `5e89080` |
 | P-04 digital twin + workspaces | TWIN-UI-01..04, RES-01..06 | Complete | `npm test` → 17 passed; production build; 7 headless captures | `5e89080` |
-| P-05 tests/screenshots/docs | TEST-01..03, DOC-01..02 | Complete | full backend 374 passed; frontend 17 passed; screenshots regenerated | recorded in the follow-up log-sync commit |
-| P-06 log sync (final commit hash) | DOC-02 | Complete | `git log` verification | this commit |
+| P-05 tests/screenshots/docs | TEST-01..03, DOC-01..02 | Complete | full backend 374 passed; frontend 17 passed; 7 screenshots regenerated | `eae450b` |
+| P-06 results comparison guard | RES-07 | Complete | typecheck + build; screenshot review | `f3b073f` |
+| P-07 log sync (final commit hashes) | DOC-02 | Complete | `git log` / `git status` verification | this commit |
 
 ### Completed phase: P-03/P-04 — frontend design system, shell, 3D twin and workspaces
 
@@ -1225,6 +1226,8 @@ Next actions in this resume:
 | P-01 twin layer | `ae599f4` | `visualisation/` (layout, tracks, series, twin), `tests/visualisation/` |
 | P-02 research API | `e9b67cb` | `api/research.py`, `research/dashboard.py`, `api/app.py`, API tests, ignored run storage |
 | P-03/P-04 frontend | `5e89080` | Shell, design system, 3D twin, seven workspaces, typed client, frontend tests, removal of obsolete game components |
+| P-05 docs/screenshots | `eae450b` | README, research API reference, seven captures, CDP capture script, final log |
+| P-06 comparison guard | `f3b073f` | Same-scenario default and cross-scenario warning in Results |
 
 `git show --stat` was inspected before each commit; only the intended phase files
 were staged. No existing commit was amended, no history rewritten and nothing was
@@ -1269,7 +1272,7 @@ route marker and rendered canvas, then writes the PNG. `CHROME_PATH` and
 - Results previously compared a 948-passenger morning run with a 525-passenger
   bottleneck run as if like-for-like. Default selection now prefers runs from the
   same scenario, and a visible warning appears whenever scenario ids or window
-  lengths differ.
+  lengths differ. Committed separately in `f3b073f`.
 - Added a second `ideal_morning` run (seed 732) so the default Results comparison
   is valid without hiding the cross-scenario warning.
 - Aircraft overlapped at adjacent gates; gate pitch is now 26 m and the aircraft
@@ -1294,6 +1297,6 @@ route marker and rendered canvas, then writes the PNG. `CHROME_PATH` and
 ### Next phase
 
 No unfinished implementation phase remains. P-05 commits the screenshots,
-README/API documentation, capture script and this log. A follow-up P-06 commit
-records the P-05 hash after it exists. Optional future work, not started: durable
+README/API documentation and capture script; P-06 commits the Results comparison
+guard; P-07 records the final hashes. Optional future work, not started: durable
 database-backed run storage, authentication, and a server-side screenshot job.

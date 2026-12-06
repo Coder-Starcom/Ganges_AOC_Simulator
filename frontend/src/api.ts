@@ -1,99 +1,107 @@
 import type {
-  GameSnapshot,
-  PreviewResult,
-  ScenarioListItem,
+  Experiment,
+  OptimisationJob,
+  RunSummary,
+  ScenarioDetail,
+  ScenarioSummary,
+  TwinPayload,
 } from "./types";
 
-function normaliseHttpBase(value: string): string {
-  const trimmed = value.trim().replace(/\/$/, "");
-  if (!trimmed) return "";
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
+export class ApiError extends Error {
+  status: number;
 
-const API_BASE = normaliseHttpBase(import.meta.env.VITE_API_BASE ?? "");
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    });
+    response = await fetch(path, init);
   } catch {
-    throw new Error("Cannot reach the game API. Is the backend running?");
+    throw new ApiError(
+      "Cannot reach the research API. Check that the backend is running.",
+      0,
+    );
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.detail ?? `Request failed (${response.status})`);
+    let detail = `${response.status} ${response.statusText}`;
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") detail = body.detail;
+      else if (body?.detail) detail = JSON.stringify(body.detail);
+    } catch {
+      /* keep the status text */
+    }
+    throw new ApiError(detail, response.status);
   }
   return (await response.json()) as T;
 }
 
-export function listScenarios(): Promise<ScenarioListItem[]> {
-  return request("/api/scenarios");
-}
-
-export function createGame(scenarioId: string): Promise<GameSnapshot> {
-  return request("/api/games", {
+function post<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
     method: "POST",
-    body: JSON.stringify({ scenario_id: scenarioId }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
 }
 
-export function getSnapshot(gameId: string): Promise<GameSnapshot> {
-  return request(`/api/games/${gameId}/snapshot`);
+export interface RunRequest {
+  scenario_id: string;
+  seed?: number;
+  demand_intensity?: number;
+  starting_capital_inr?: number;
+  facility_units?: Record<string, number>;
+  check_in_cv?: number;
+  security_cv?: number;
+  label?: string;
 }
 
-export function previewConstruct(
-  gameId: string,
-  facilityType: string,
-  units: number,
-): Promise<PreviewResult> {
-  return request(`/api/games/${gameId}/actions/preview`, {
-    method: "POST",
-    body: JSON.stringify({ facility_type: facilityType, units }),
-  });
+export interface OptimisationRequest {
+  scenario_id: string;
+  seed?: number;
+  demand_intensity?: number;
+  facility_units?: Record<string, number>;
+  budget_override?: number;
+  beam_width?: number;
+  max_depth?: number;
+  search_seed?: number;
+  evaluation_seeds?: number[];
 }
 
-export function construct(
-  gameId: string,
-  facilityType: string,
-  units: number,
-): Promise<GameSnapshot> {
-  return request(`/api/games/${gameId}/construct`, {
-    method: "POST",
-    body: JSON.stringify({ facility_type: facilityType, units }),
-  });
-}
-
-export function upgrade(gameId: string, facilityId: string): Promise<GameSnapshot> {
-  return request(`/api/games/${gameId}/upgrade`, {
-    method: "POST",
-    body: JSON.stringify({ facility_id: facilityId }),
-  });
-}
-
-export function simulate(
-  gameId: string,
-  action: "start" | "pause" | "resume" | "advance" | "reset",
-  minutes = 30,
-): Promise<GameSnapshot> {
-  return request(`/api/games/${gameId}/simulate`, {
-    method: "POST",
-    body: JSON.stringify({ action, minutes }),
-  });
-}
-
-export function websocketUrl(gameId: string): string {
-  const configured = import.meta.env.VITE_WS_BASE as string | undefined;
-  if (configured) {
-    return `${configured.replace(/\/$/, "")}/ws/games/${gameId}`;
-  }
-  if (API_BASE) {
-    const url = new URL(API_BASE);
-    const protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    return `${protocol}//${url.host}/ws/games/${gameId}`;
-  }
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}/ws/games/${gameId}`;
-}
+export const api = {
+  health: () => request<{ status: string }>("/api/health"),
+  scenarios: () => request<ScenarioSummary[]>("/api/research/scenarios"),
+  scenario: (id: string) =>
+    request<ScenarioDetail>(`/api/research/scenarios/${encodeURIComponent(id)}`),
+  runs: () => request<RunSummary[]>("/api/research/runs"),
+  run: (id: string) =>
+    request<RunSummary>(`/api/research/runs/${encodeURIComponent(id)}`),
+  twin: (id: string) =>
+    request<TwinPayload>(`/api/research/runs/${encodeURIComponent(id)}/twin`),
+  createRun: (payload: RunRequest) =>
+    post<RunSummary>("/api/research/runs", payload),
+  experiments: () => request<Experiment[]>("/api/research/experiments"),
+  experiment: (id: string) =>
+    request<Experiment>(`/api/research/experiments/${encodeURIComponent(id)}`),
+  optimisationJobs: () =>
+    request<OptimisationJob[]>("/api/research/optimisations"),
+  optimisationJob: (id: string) =>
+    request<OptimisationJob>(
+      `/api/research/optimisations/${encodeURIComponent(id)}`,
+    ),
+  createOptimisation: (payload: OptimisationRequest) =>
+    post<OptimisationJob>("/api/research/optimisations", payload),
+  materialise: (id: string) =>
+    post<RunSummary>(
+      `/api/research/optimisations/${encodeURIComponent(id)}/materialise`,
+      {},
+    ),
+  runExportUrl: (id: string, format: "csv" | "json") =>
+    `/api/research/runs/${encodeURIComponent(id)}/export?format=${format}`,
+  experimentExportUrl: (id: string, format: "csv" | "json") =>
+    `/api/research/experiments/${encodeURIComponent(id)}/export?format=${format}`,
+};

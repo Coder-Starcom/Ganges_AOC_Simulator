@@ -1097,3 +1097,203 @@ No engine, scenario, API contract, UI, test, deployment or research result was c
 
 The documentation-only commit contains no application, scenario, test or deployment
 changes.
+
+## 2026-12-05 — Direction change: 3D digital twin and research dashboard
+
+The Airport Tycoon direction is stopped. No tycoon repository, currency, building
+upgrade loop or player progression will be added. The existing Ganges AOC engine,
+experiments, optimisation code, API and deployment configuration are the product.
+
+### Verified baseline before this phase
+
+- `.venv/Scripts/python.exe -m pytest -q` → **356 passed**, 1 benign warning (last full
+  suite before any new code).
+- `cd frontend && npm run build` → exit 0, 465.19 kB main JS (146.41 kB gzip).
+- Read-only `ideal_morning` reproduction: 948 admitted, 161 boarded, 70 unallocated-seat
+  outcomes, 700/700 waiting-area occupancy, 248 unresolved at the horizon.
+- `git status` was clean at HEAD `a05c804`. Only `visualisation/` is currently untracked.
+
+### Milestone status
+
+**M1 — audit and implementation plan: complete.** Engine exposes passenger state
+timestamps (arrival, check-in/security queue entry, service start/complete, waiting-area
+entry, blocking duration, boarding time) and gate allocations, but **no coordinates**.
+API exposes game sessions only. Experiments artefacts are committed under
+`research/experiments/results/`; optimisation is a synchronous solver with no progress
+callbacks. Frontend is a three-column game dashboard with aggregate PixiJS panels.
+
+**M2 — backend visualisation layer: in progress.** Added:
+
+- `visualisation/layout.py` — deterministic schematic layout generated only from the
+  engine inventory (counters, lanes, waiting areas, gates). No runway, baggage or
+  immigration geometry because those are not modelled.
+- `visualisation/tracks.py` — passenger tracks from real timestamps; queue slots from
+  real FIFO rank; service at the engine-assigned channel; boarding at the allocated gate;
+  aircraft only while a gate allocation exists.
+- `visualisation/series.py` — bucketed queue/service/occupancy/utilisation series,
+  exact queue peaks and derived event highlights.
+- `visualisation/twin.py` — assembled twin payload and KPI summary.
+
+Verified: `ideal_morning` produces 948 agent tracks, 8 aircraft, 241 series points,
+0 non-monotonic tracks, and 1.46 MB JSON in 0.62 s. Unit tests for this layer are not yet
+written.
+
+**M3–M9: not started.** Research API, integration tests, shell/design system, Three.js
+scene, replay clock, research workspaces, frontend tests and screenshots remain.
+
+### Resuming at
+
+M2 tests, then the additive `research` API (M3) and backend integration verification
+(M4). Frontend work follows only after the API contracts pass.
+
+### Correction after verification — 2026-12-05
+
+The earlier note that M2 tests and M3 were "not started" is superseded by the actual
+repository state:
+
+- **M2 complete and tested.** `tests/visualisation/test_twin.py` → **9 passed**
+  (deterministic layout, inventory-only facilities, monotonic tracks, queue-rank
+  timing, assigned-channel service positions, gate-door boarding, engine-consistent
+  series, allocation-only aircraft, explicit not-modelled assumptions).
+- **M3 complete and tested.** `api/research.py` + `research/dashboard.py` add
+  scenarios, runs, persisted twin payloads, exports, experiment artefacts and
+  background optimisation jobs. `tests/api/test_research_api.py` → **9 passed**
+  including run/twin consistency (948 agents), CSV/JSON exports, committed
+  experiments (90/90 runs, 18 groups), optimisation lifecycle + materialisation,
+  and an unchanged legacy `/api/health` + `/api/scenarios` check.
+- **M4 verified.** Real engine → twin payload → API: 948 admitted, 161 boarded,
+  1.24 MB twin, 8 aircraft; optimisation (beam depth 0 control) completed in 5.9 s,
+  persisted, and materialised into a replayable run.
+
+**Resuming at M5** (design system and application shell), then M6–M9. The frontend
+still contains the old game dashboard. `three@0.170` is installed; the test runner
+install was interrupted by the earlier disk exhaustion and is being retried with
+4 GB free.
+
+## Phase log (resumed)
+
+| Phase | TODO IDs | Status | Verification | Commit |
+|---|---|---|---|---|
+| P-01 twin layer | TWIN-01..05 | Complete | `pytest tests/visualisation` → 9 passed; full suite → 374 passed | `ae599f4` |
+| P-02 research API | API-01..04, INT-01 | Complete | targeted API+twin → 18 passed; full suite → 374 passed | `e9b67cb` |
+| P-03 frontend shell + client | UI-01, UI-02 | Complete | `npm run typecheck`, `npm run build` | `5e89080` |
+| P-04 digital twin + workspaces | TWIN-UI-01..04, RES-01..06 | Complete | `npm test` → 17 passed; production build; 7 headless captures | `5e89080` |
+| P-05 tests/screenshots/docs | TEST-01..03, DOC-01..02 | Complete | full backend 374 passed; frontend 17 passed; screenshots regenerated | recorded in the follow-up log-sync commit |
+| P-06 log sync (final commit hash) | DOC-02 | Complete | `git log` verification | this commit |
+
+### Completed phase: P-03/P-04 — frontend design system, shell, 3D twin and workspaces
+
+Files created in this phase: `frontend/src/types.ts`, `api.ts`, `lib/format.ts`,
+`lib/twin.ts`, `lib/router.ts`, `state/Workspace.tsx`, `components/AppShell.tsx`,
+`components/TwinViewport.tsx`, `components/SceneWorkspace.tsx`, `components/ui.tsx`,
+`components/Charts.tsx`, `pages/*.tsx`.
+
+Acceptance criteria:
+
+- `npx tsc --noEmit` and `npm run build` pass.
+- The shell exposes all seven workspaces and a replay clock; live pause does not exist.
+- The 3D view renders only inventory-backed facilities and gate-allocated aircraft.
+- Aggregation preserves exact counts.
+- Frontend tests cover interpolation, aggregation, formatting and shell empty states.
+
+All acceptance criteria are met. `App.tsx`, `main.tsx`, the design system and tests
+were completed; the obsolete game components were removed. Verification and commit
+results are recorded in the final section below.
+
+### Resume P-03/P-04 verification and commits — 2026-12-06
+
+Current state: backend phases are implemented and previously verified; the frontend
+redesign is implemented and typechecks/builds, with 17 unit/UI tests passing. Two
+obsolete game UI components (`AirportScene.tsx`, `IdealScenario.tsx`) were removed
+because the new shell replaces them; the legacy game API remains untouched.
+
+Next actions in this resume:
+
+1. Re-run backend twin/API tests after the final layout changes.
+2. Run frontend typecheck, tests and production build.
+3. Commit P-01 (twin layer), P-02 (research API), P-03/P-04 (frontend redesign)
+   separately.
+4. Regenerate the baseline twin, capture all seven screenshots, update README/API docs
+   and the phase table, then commit P-05.
+
+## Final verification and commits — 2026-12-06
+
+### Commits
+
+| Phase | Commit | Contents |
+|---|---|---|
+| P-01 twin layer | `ae599f4` | `visualisation/` (layout, tracks, series, twin), `tests/visualisation/` |
+| P-02 research API | `e9b67cb` | `api/research.py`, `research/dashboard.py`, `api/app.py`, API tests, ignored run storage |
+| P-03/P-04 frontend | `5e89080` | Shell, design system, 3D twin, seven workspaces, typed client, frontend tests, removal of obsolete game components |
+
+`git show --stat` was inspected before each commit; only the intended phase files
+were staged. No existing commit was amended, no history rewritten and nothing was
+pushed or deployed.
+
+### Verification actually run
+
+- `.venv/Scripts/python.exe -m pytest -q` → **374 passed**, 1 Starlette deprecation
+  warning, 142.38 s. This is the full backend suite, including twin, API,
+  optimisation and experiment integration.
+- `cd frontend && npm test` → **17 passed** (3 files).
+- `cd frontend && npm run typecheck` → passed.
+- `cd frontend && npm run build` → passed; Three.js remains a separate lazy chunk.
+- Real run on the committed code: `run_ideal_morning_s731_d5556b7d5d`, 948 admitted,
+  161 boarded, 8 flights, 5 gates, 3 check-in counters.
+- Real depth-4 optimisation (`flight_bottleneck`, seed 202, budget ₹2.0 Cr, beam 2):
+  completed in 40.7 s, recommended 2× construct + 1× upgrade check-in counter,
+  mean objective ₹1,74,068, capital ₹5.8 L, **50.75% improvement vs no investment**,
+  59 plan evaluations, global optimality not claimed.
+- Seven screenshots captured from the built UI against the running API; the 3D
+  canvas is present in the overview and operations images.
+
+### Screenshots (`docs/screenshots/`)
+
+| File | Bytes |
+|---|---|
+| `overview.png` | 433,287 |
+| `operations.png` | 456,952 |
+| `scenarios.png` | 198,706 |
+| `experiments.png` | 188,233 |
+| `optimisation.png` | 191,104 |
+| `results.png` | 143,946 |
+| `documentation.png` | 171,150 |
+
+`scripts/capture_screenshots.py` drives one headless Chrome over CDP because the
+one-shot `--screenshot` process does not exit on WebGL pages. It waits for the
+route marker and rendered canvas, then writes the PNG. `CHROME_PATH` and
+`DASHBOARD_URL` override the defaults.
+
+### Corrections made during final review
+
+- Results previously compared a 948-passenger morning run with a 525-passenger
+  bottleneck run as if like-for-like. Default selection now prefers runs from the
+  same scenario, and a visible warning appears whenever scenario ids or window
+  lengths differ.
+- Added a second `ideal_morning` run (seed 732) so the default Results comparison
+  is valid without hiding the cross-scenario warning.
+- Aircraft overlapped at adjacent gates; gate pitch is now 26 m and the aircraft
+  model is scaled to fit. The floating airport sign sprite was removed.
+- The screenshot harness initially captured the lazy chunk loading state; it now
+  requires `.twin-viewport canvas` before capture.
+
+### Documented limitations (not blockers)
+
+- Engine is batch-only: there is no live mode and no live pause. The UI is
+  **Historical replay** and says so; no fake live status exists.
+- The 3D terminal is schematic and inventory-derived. Passenger positions are
+  interpolated between recorded timestamps; runway, baggage and immigration are
+  not modelled or rendered.
+- Data, schedule, capacities and costs remain synthetic assumptions.
+- Optimisation is beam search, not a global-optimality proof.
+- Research runs and jobs persist under `data/processed/` (gitignored), not in a
+  database; the workstation is single-worker and unauthenticated.
+- The retained legacy dashboard/game routes are untouched but are not the research
+  workstation.
+
+### Next phase
+
+No unfinished implementation phase remains. P-05 commits the screenshots,
+README/API documentation, capture script and this log. A follow-up P-06 commit
+records the P-05 hash after it exists. Optional future work, not started: durable
+database-backed run storage, authentication, and a server-side screenshot job.

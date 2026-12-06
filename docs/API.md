@@ -97,3 +97,51 @@ the frontend polls as a fallback if the socket cannot connect.
 - One process only; sessions are not shared between workers.
 - Simulation compute blocks a worker thread per start (a few seconds for these
   scenarios); it is offloaded from the event loop but not queued globally.
+
+## Research workstation API
+
+These routes are additive under `/api/research`. They read the same engine and do
+not modify game sessions. Successful twin responses are gzip-compressed when the
+client advertises `Accept-Encoding: gzip`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/research/scenarios` | Scenario summaries derived from the engine scenario files. |
+| GET | `/api/research/scenarios/{id}` | Scenario detail: airport, window, demand, facilities and flights. |
+| GET | `/api/research/catalog` | Facility catalogue used by the optimiser and inventory views. |
+| GET | `/api/research/runs` | Completed research runs, newest first. |
+| POST | `/api/research/runs` | Run the engine and persist the result. Body: `{"scenario_id", "label"?, "seed"?, "demand_override"?}`. Returns `201`. |
+| GET | `/api/research/runs/{id}` | Stored run summary and KPI payload. |
+| GET | `/api/research/runs/{id}/twin` | Twin payload: scenario, layout, facility intervals, aircraft, agent tracks, series and events. |
+| GET | `/api/research/runs/{id}/export?format=json\|csv` | Download the run's tables for external analysis. |
+| GET | `/api/research/experiments` | Committed experiment artefacts discovered under `research/experiments/results/`. |
+| GET | `/api/research/experiments/{id}` | Aggregated experiment result, policies and metadata. |
+| GET | `/api/research/experiments/{id}/export?format=json\|csv` | Export experiment tables. |
+| POST | `/api/research/optimisations` | Submit a background optimisation. Body: `{"scenario_id", "budget_override"?, "seed"?, "beam_width"?, "max_depth"?, "evaluation_seeds"?}`. Returns `202`. |
+| GET | `/api/research/optimisations` | Persisted jobs, newest first. |
+| GET | `/api/research/optimisations/{job}` | Job status, elapsed time, error or result. |
+| POST | `/api/research/optimisations/{job}/materialise` | Create a new replayable run from a completed job's plan. Returns `201`. |
+
+### Twin payload semantics
+
+- `meta.positions_are_derived` is `true`; positions are presentation estimates
+  between recorded phase timestamps, not sensor or surveyed coordinates.
+- `meta.not_modelled` lists processes the engine does not simulate (runway,
+  baggage, immigration). Clients must not render them.
+- Agent tracks are ordered by timestamp; the UI interpolates between adjacent
+  samples and never extrapolates beyond a track.
+- `queue_rank` is the passenger's FIFO rank at that timestamp. `channel` and
+  `gate` come from engine assignments.
+- Aircraft appear only while their gate allocation interval covers the requested
+  timestamp.
+- Series and KPI totals are recomputed from recorded states. Counts reported by
+  the inspector are exact; 3D glyphs may group passengers for rendering.
+- The payload is cached per run and content-addressed by the run fingerprint.
+
+### Optimisation jobs
+
+Jobs run in one background worker, so they are serialised. The solver does not
+stream partial progress; `progress` is intentionally `null` and clients display
+elapsed time instead. A failed job returns `status: "failed"` with `error`.
+Materialising a plan never mutates an existing run: it re-evaluates the plan and
+creates a new run with its own fingerprint.

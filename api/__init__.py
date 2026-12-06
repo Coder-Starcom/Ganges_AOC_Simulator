@@ -1,1 +1,1 @@
-"""FastAPI game adapter."""
+"""FastAPI research adapter."""

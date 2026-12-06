@@ -77,14 +77,14 @@ optimisation/    Budget-constrained plan search and baselines
 experiments/     Reproducible experiment grids, statistics, artefacts
 research/        Analysis plus the dashboard service (runs, jobs, persistence)
 visualisation/   Read-only twin layer: layout, tracks, series, payload assembly
-api/             FastAPI application (existing game adapter + additive research API)
+api/             FastAPI research API and built-frontend host
 frontend/        React + TypeScript + Three.js research workstation
 docs/            Architecture, data, flight, optimisation, API and validation docs
 legacy/aoc/      Retained airline booking/pathfinding dashboard (not imported)
 ```
 
 The twin is a **separate read-only layer**. It does not change engine modules,
-existing game routes or experiment outputs. Research runs are persisted under
+existing research contracts or experiment outputs. Research runs are persisted under
 `data/processed/research_runs/` (gitignored) with a content-addressed fingerprint,
 summary, config and derived twin payload.
 
@@ -134,8 +134,7 @@ seed; the twin payload is roughly 1.3 MB before gzip.
 
 ## API
 
-The legacy game adapter remains available. The additive research API is documented
-in [`docs/API.md`](docs/API.md):
+The research API is documented in [`docs/API.md`](docs/API.md):
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -216,14 +215,14 @@ Regenerate them against a running server:
   window. The Results workspace warns when scenarios or durations differ.
 - Optimisation is beam search, not a proof of global optimality; the UI reports
   "global optimality claimed: no".
-- The legacy dashboards (`app.py`, `/ideal`, game sessions) are retained for their
-  original functionality and are not part of the research workstation.
+- The separate Streamlit AOC dashboard (`app.py`, `legacy/aoc/`) is retained for its
+  airline booking/economics functionality and is not part of the research workstation.
 
 ## Documentation
 
 - [`docs/RESEARCH_WORKSTATION.md`](docs/RESEARCH_WORKSTATION.md) — detailed dashboard guide: workflow, workspaces, metrics, persistence and deployment
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module responsibilities
-- [`docs/API.md`](docs/API.md) — game and research endpoints
+- [`docs/API.md`](docs/API.md) — research endpoints and payload semantics
 - [`docs/PASSENGER_FLOW.md`](docs/PASSENGER_FLOW.md) — queues, blocking and metrics
 - [`docs/FLIGHT_OPERATIONS.md`](docs/FLIGHT_OPERATIONS.md) — schedule, gates, boarding
 - [`docs/OPTIMISATION.md`](docs/OPTIMISATION.md) — formulation and search

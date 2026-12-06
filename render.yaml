@@ -4,7 +4,7 @@
 # dashboard:
 #   ganges-airport-api  CORS_ORIGINS     -> https://<frontend-url>.onrender.com
 #   ganges-airport-web  VITE_API_BASE    -> https://<backend-url>.onrender.com
-# The frontend derives its WebSocket URL from VITE_API_BASE.
+# The frontend uses VITE_API_BASE for all research API requests; rebuild after changing it.
 #
 # No persistent disk is declared: sessions are in memory and are intentionally
 # lost when the free instance sleeps or redeploys. See docs/DEPLOYMENT.md.

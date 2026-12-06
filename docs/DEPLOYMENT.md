@@ -123,5 +123,5 @@ Browser verification:
 - No authentication, rate limiting or database credentials are configured.
 - The research API is read/write: creating runs and materialising plans writes
   files.
-- Legacy game routes remain mounted but are not part of the workstation.
+- The retired game routes and `/ideal` page are not part of this deployment.
 - The public deployment is a research demo, not an operational service.

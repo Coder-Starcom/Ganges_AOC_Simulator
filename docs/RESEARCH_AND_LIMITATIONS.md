@@ -1,21 +1,21 @@
 # Research and limitations
 
-The repository contains a playable game, a simulation model, an optimisation layer, an
-experiment framework, a paper and a fictional story scenario. They share code but answer
-different questions. Keeping them separate prevents a game result from being mistaken for
+The repository contains a research workstation, a simulation model, an optimisation
+layer, an experiment framework and a paper. They share code but answer different
+questions. Keeping them separate prevents a dashboard result from being mistaken for
 evidence about a real airport.
 
 ## 1. Four things that are not the same
 
 | Layer | What it is | What it is not |
 |---|---|---|
-| **Playable game** | A React/FastAPI interface for choosing a scenario, building facilities and observing a run. | A validated operational tool. |
+| **Research workstation** | A React/Three.js interface for creating runs, replaying them, comparing results and inspecting optimisation plans. | A validated operational tool or live control room. |
 | **Simulation model** | A deterministic, seeded discrete-event model of demand, queues, gates and boarding. | A forecast of any airport. |
 | **Optimisation/research** | A beam-search planner and seeded experiments over synthetic conditions. | Proof that a real investment is worthwhile. |
-| **`/ideal` narrative** | A fictional morning built on the simulation inputs. | A calibrated case study or real airline schedule. |
+| **`ideal_morning` scenario** | A fictional morning built on the simulation inputs. | A calibrated case study or real airline schedule. |
 
-The first three are documented in the [system guide](SYSTEM_GUIDE.md); the narrative is in
-[“The First Wave”](IDEAL_SCENARIO.md).
+The workstation and data flow are documented in the
+[research workstation guide](RESEARCH_WORKSTATION.md).
 
 ## 2. What was researched
 
@@ -110,8 +110,8 @@ that the optimiser is universally better, nor that a real airport should copy it
 - No certification, security-threat model, regulatory compliance or audit.
 - No emergency evacuation, fire, medical or crowd-safety constraints.
 
-The game can show a queue and a missed boarding. It cannot show whether a terminal is safe,
-compliant or adequately staffed.
+The workstation can show a queue and a missed boarding. It cannot show whether a terminal
+is safe, compliant or adequately staffed.
 
 ## 5. Why the results are not decision advice
 
@@ -170,4 +170,4 @@ A serious extension would need, at minimum:
 Until then, the correct description is: **a reproducible, synthetic decision laboratory
 for airport passenger flow and infrastructure trade-offs** — not a model of a real airport.
 
-Back to: [How the simulator works](SYSTEM_GUIDE.md) · [Documentation index](README.md)
+Back to: [How the simulator works](RESEARCH_WORKSTATION.md) · [Documentation index](README.md)

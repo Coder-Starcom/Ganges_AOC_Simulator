@@ -58,7 +58,7 @@ plausibly tight for the demand it receives. They are not calibrated to airport
 observations.
 
 The waiting area declares `security_lane` as a prerequisite: a post-security waiting
-area cannot be built before at least one security lane exists. This is a documented game
+area cannot be built before at least one security lane exists. This is a documented modelling
 rule, not an architectural constraint.
 
 `FacilityStatus.UNDER_CONSTRUCTION` exists in the model, but Milestone 3 builds every
@@ -211,7 +211,7 @@ Construct 2 x Check-in counter
 
 ## Assumptions and limitations
 
-- All capacities and costs are synthetic game parameters, not real airport data.
+- All capacities and costs are synthetic model parameters, not real airport data.
 - Only one airport is modelled; the rest of the validated network is untouched.
 - Construction is instantaneous; no construction duration or partial capacity.
 - Gates have no operational role yet (Milestone 5 owns gate operations).

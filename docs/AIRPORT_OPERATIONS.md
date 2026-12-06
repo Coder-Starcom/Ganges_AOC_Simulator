@@ -2,7 +2,7 @@
 
 This page follows a departing passenger through an airport and introduces the physical
 and operational vocabulary. The simulator's implementation of each stage is summarised
-here; exact formulas and API details are in the [system guide](SYSTEM_GUIDE.md).
+here; exact formulas and API details are in the [system guide](RESEARCH_WORKSTATION.md).
 
 ## 1. Landside, terminal and airside
 
@@ -68,7 +68,7 @@ documentation. Ground handlers, airline staff and airport teams coordinate it un
 pressure. The aircraft may then push back, taxi and wait for takeoff clearance.
 
 The simulator does **not** model these tasks. It reserves a gate interval around each
-scheduled departure. In `/ideal` the interval is 50 minutes before departure to 20 minutes
+scheduled departure. In `ideal_morning` the interval is 50 minutes before departure to 20 minutes
 after (a 70-minute occupancy), while boarding is treated as open from 40 minutes before to
 10 minutes before departure. Those are scenario parameters, not industry turnaround
 standards.
@@ -81,12 +81,12 @@ project actually implements.
 | Step | Real-world description | This project |
 |---|---|---|
 | 1. Travel to airport | Road/rail access, drop-off, parking. | Not modelled. Passengers appear at a synthetic arrival time. |
-| 2. Check-in / bag drop | Airline verifies booking and documents, accepts bags, issues boarding pass. Online check-in may remove this step. | Every admitted passenger is treated as requiring check-in in `/ideal`. One FIFO queue, finite counters. |
+| 2. Check-in / bag drop | Airline verifies booking and documents, accepts bags, issues boarding pass. Online check-in may remove this step. | Every admitted passenger is treated as requiring check-in in `ideal_morning`. One FIFO queue, finite counters. |
 | 3. Security | Identity and cabin-bag screening; prohibited items removed. | One FIFO queue, finite lanes. No identity check or threat model. |
 | 4. Border control | International passengers clear passport/immigration control. | Not modelled. |
 | 5. Airside waiting | Retail, food, seating; passengers wait for boarding. | One finite waiting area. If full, passengers are held upstream after security. |
 | 6. Boarding | Gate staff check documents, scan passes, manage seat loading and baggage. | Passengers are matched by destination to an open flight with seats, based on when they entered the waiting area. No gate call or boarding pass. |
-| 7. Gate close | Flight stops accepting passengers before departure. | Boarding close is 10 minutes before scheduled departure in `/ideal`. |
+| 7. Gate close | Flight stops accepting passengers before departure. | Boarding close is 10 minutes before scheduled departure in `ideal_morning`. |
 | 8. Pushback/taxi/takeoff | Aircraft leaves stand, taxis, waits for clearance, takes off. | No pushback, taxi, runway or takeoff. “Departure” is the schedule timestamp. |
 
 The exact sequence for arrivals, transfers and domestic passengers differs. Arriving
@@ -96,10 +96,10 @@ transfer desk and a minimum connecting time. None of those flows exist here.
 ### What “check-in closes” means
 
 Airlines commonly stop accepting checked passengers and baggage some time before departure,
-and boarding closes closer to departure. The two deadlines are different. The `/ideal`
+and boarding closes closer to departure. The two deadlines are different. The `ideal_morning`
 briefing says “Check-in closes forty minutes before departure,” but the implementation has
 **no check-in closure rule**. What it actually has is boarding open 40 minutes before and
-boarding close 10 minutes before. The [scenario guide](IDEAL_SCENARIO.md#6-known-inconsistencies-and-open-questions)
+boarding close 10 minutes before. The [scenario guide](RESEARCH_WORKSTATION.md#9-assumptions-and-limitations)
 records this discrepancy. Do not treat the briefing sentence as a mechanic.
 
 ## 4. Queues, capacity and bottlenecks
@@ -122,7 +122,7 @@ covered in [Operations research](OPERATIONS_RESEARCH.md); it is not repeated her
 
 A **bottleneck** is the constrained stage that limits the system in the period observed. It
 can move: adding check-in counters may simply shift the longest queue to security or fill
-the waiting area faster. This is why the game reports a measured bottleneck rather than
+the waiting area faster. This is why the workstation reports a measured bottleneck rather than
 assuming that the facility with the most units is the constraint.
 
 ## 5. How disruption propagates
@@ -140,7 +140,7 @@ The simulator captures a narrow, explicit slice: finite queues, a finite waiting
 gate intervals, finite seats, and distinct “late”, “no gate”, “no seat”,
 “no scheduled flight” and “not processed” outcomes. It does **not** inject random
 disruptions, model aircraft rotations, crews, baggage systems or slot constraints. A
-passenger who is “late” in the game is late relative to a flight's boarding close, not
+passenger who is “late” in the simulation is late relative to a flight's boarding close, not
 because of a delayed inbound aircraft.
 
 ## 6. Why airport design is a system problem
@@ -151,7 +151,7 @@ passenger-flow models, level-of-service standards and sensitivity analysis to si
 whole chain; ACRP Report 25 is a standard planning reference for this
 ([ACRP, 2010](https://nap.nationalacademies.org/catalog/22964/airport-passenger-terminal-planning-and-design-volume-1-guidebook)).
 Real designs also account for baggage systems, retail, accessibility, evacuation, cleaning,
-staff circulation and future flexibility — all outside this game.
+staff circulation and future flexibility — all outside this simulation.
 
 The project's own terminal chain is deliberately small: check-in → security → finite
 waiting area → gate/boarding. The next page explains how an operations team would watch

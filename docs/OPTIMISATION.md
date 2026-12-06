@@ -144,7 +144,7 @@ Options control beam width, depth, search/validation seeds, the valuation weight
 the output path. `--json -` prints the complete machine-readable result. The result
 contains the initial inventory, recommended actions, final inventory, capex, budget
 feasibility, objective components, passenger metrics, both baselines, seeds, solver
-status and runtime. The game state is never modified.
+status and runtime. No stored run is ever modified.
 
 ## 4. Verification performed for M7 closeout
 

@@ -5,7 +5,7 @@ Examples:
     python scripts/optimise_airport.py --scenario data/scenarios/flight_gate_constrained.json \
         --budget 30000000 --seeds 202,203,204 --json data/processed/optimisation.json
 
-The active game state is never modified. All costs and valuation weights are
+No stored run is modified. All costs and valuation weights are
 synthetic modelling assumptions.
 """
 

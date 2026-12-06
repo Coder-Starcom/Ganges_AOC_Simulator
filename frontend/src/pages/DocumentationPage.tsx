@@ -250,7 +250,7 @@ cd frontend && npm run build`}</pre>
         </p>
       </Panel>
 
-      <Panel title="API surface" subtitle="Additive research routes; legacy game routes remain available" dense>
+      <Panel title="API surface" subtitle="Research routes for runs, experiments and optimisation" dense>
         <div className="table-wrap">
           <table className="data-table">
             <thead>

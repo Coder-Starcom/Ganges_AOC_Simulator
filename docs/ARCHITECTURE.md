@@ -226,20 +226,26 @@ The CLI is `scripts/run_experiments.py`; artifacts live under
 
 ### `api/`
 
-A FastAPI adapter over the engine, with no simulation formulas. `api/sessions.py` owns
-in-memory `GameSession` objects (infrastructure manager, status, playback clock, run
-result, baseline snapshot) and `GameSessionManager` (scenario registry, subscriber
-queues). `api/app.py` validates HTTP requests, delegates to the engine, broadcasts
-complete snapshots over WebSocket and optionally serves the built frontend. Start/pause/
-resume/advance/reset control playback over one deterministic computed window; any
-construction invalidates the run.
+A FastAPI adapter over the engine, with no simulation formulas. `research/dashboard.py`
+executes scenarios, persists completed runs and their twin payloads, serves committed
+experiment artefacts and runs optimisation jobs in one background worker.
+`api/research.py` validates requests and exposes `/api/research/*`;
+`api/app.py` adds CORS, gzip, `/api/health` and optionally mounts the built frontend.
+The retired game-session adapter was removed.
+
+### `visualisation/`
+
+A read-only presentation layer over completed engine runs. It derives deterministic
+facility layout, agent tracks, queue positions, series and events from recorded
+timestamps. It does not alter engine state and has no simulation logic.
 
 ### `frontend/`
 
-React + TypeScript UI built with Vite. `AirportScene.tsx` renders a schematic terminal
-with PixiJS; `App.tsx` handles scenario selection, construction previews, simulation
-controls, metrics, flights and baseline comparison; `api.ts` is the only HTTP/WebSocket
-client. The frontend never computes simulation results.
+React + TypeScript UI built with Vite and Three.js. `App.tsx` routes the seven research
+workspaces; `api.ts` is the only HTTP client and prefixes requests with
+`VITE_API_BASE`; `Workspace.tsx` owns run selection and the replay clock;
+`TwinViewport.tsx` renders only inventory-backed facilities and gate-allocated aircraft.
+The frontend never computes simulation results.
 
 ## Retained legacy layer
 
@@ -264,9 +270,9 @@ demand.
 | CLI/tests | `run_flow(scenario, network, seed)` | deterministic `FlowRun` with summary and passenger records |
 | M5 | `AirportFlowSimulator` results | post-security passengers with timestamps for boarding |
 | CLI/tests | `run_flights(scenario, network, seed)` | deterministic `FlightRun` with gate and boarding outcomes |
-| API | `GameSession.snapshot()` | JSON-safe current state with metrics/bottleneck |
-| API | `GameSession.construct/upgrade/simulate` | validated mutation; errors leave state intact |
-| API | `GameSessionManager.create/get` | independent in-memory sessions |
+| API | `dashboard.create_run` | completed run summary plus persisted twin payload |
+| API | `dashboard.get_twin` | replay-only layout, tracks, series and exact counts |
+| API | `dashboard.jobs.submit/materialise` | background plan search; new run, never mutates history |
 | CLI/tests | `plan_from_dict` / `Plan.with_*` | immutable investment intent |
 | CLI/tests | `realise_plan(state, catalog, plan)` | engine-verified plan or explicit infeasibility |
 | CLI/tests | `evaluate_plan(plan, scenario, state, catalog, seeds)` | mean objective plus per-seed engine metrics |

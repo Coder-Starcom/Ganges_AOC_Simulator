@@ -57,7 +57,7 @@ visualisation/  build_twin: layout, tracks, queues, series, events, KPIs
 research/dashboard.py  executes, fingerprints and persists runs/jobs
         │
         ▼
-api/research.py  /api/research/*  (FastAPI, additive to legacy game routes)
+api/research.py  /api/research/*  (FastAPI research API)
         │
         ▼
 frontend/  React + TypeScript + Three.js research workstation
@@ -81,9 +81,8 @@ identical configurations resolve to the same id and store one artefact set.
 
 ### API
 
-`api/research.py` exposes the research routes under `/api/research`. The existing
-game adapter remains mounted but is not used by the workstation. Twin responses
-are gzip-compressed by middleware. The API is stateless apart from files and the
+`api/research.py` exposes the research routes under `/api/research`. The retired
+game-session routes were removed. Twin responses are gzip-compressed by middleware. The API is stateless apart from files and the
 in-process job store. Full request and response shapes are in [`API.md`](API.md).
 
 ### Frontend
@@ -284,7 +283,6 @@ not a surveyed or CAD plan of Delhi airport.
 | Queued/running job | Process memory | No |
 | Failed job | Process memory only | No |
 | Experiment artefacts | `research/experiments/results/` (committed) | Yes |
-| Legacy game sessions | Process memory | No |
 
 `data/processed/` is gitignored. Render's free services use an ephemeral
 filesystem: runs, twin payloads and completed jobs are lost when the service
@@ -378,7 +376,7 @@ No persistent disk is configured. See section 6 for what that means.
 - Waiting-area seat placement is illustrative; only occupancy is modelled.
 - Optimisation is heuristic beam search, not a global-optimality proof.
 - No authentication, multi-user collaboration or durable database storage exists.
-- The legacy game adapter remains in the codebase but is not the research platform.
+- The separate Streamlit AOC dashboard is not part of the research platform.
 
 ## 10. Troubleshooting
 

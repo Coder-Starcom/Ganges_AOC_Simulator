@@ -1,7 +1,7 @@
 # Aviation and the airline business
 
 This page explains the industry context needed to read the simulator. It does not describe
-the simulator's mechanics; those are in the [system guide](SYSTEM_GUIDE.md).
+the simulator's mechanics; those are in the [system guide](RESEARCH_WORKSTATION.md).
 
 ## 1. A flight is a coordinated product
 
@@ -92,10 +92,10 @@ https://www.iata.org/en/publications/newsletters/iata-knowledge-hub/understandin
 A high load factor is not automatically profitable: yield, cost, distance and connections
 also matter.
 
-**This project uses a different, simpler load factor.** The game's UI computes
+**This project uses a different, simpler load factor.** The workstation's UI computes
 `boarded passengers ÷ seats offered` for its scheduled flights, with no distance weighting.
 It is a local flight-fill ratio, not IATA's RPK/ASK. See
-[metric definitions](SYSTEM_GUIDE.md#6-metric-definitions).
+[metric definitions](RESEARCH_WORKSTATION.md#5-metrics-and-replay-semantics).
 
 ### How route demand and profitability would really be estimated
 
@@ -155,19 +155,19 @@ conventions. ICAO's *Airport Economics Manual* describes cost recovery and the
 building-block approach rather than universal prices
 ([ICAO Doc 9562, 4th ed., 2020](https://www.icao.int/sites/default/files/2024-12/9562_cons_en.pdf)).
 
-### What the game's economy does instead
+### What the simulator's economy does instead
 
-> **This project.** The game has a one-time **capital budget** and a synthetic
+> **This project.** The simulator has a one-time **capital budget** and a synthetic
 > **operating cost per hour** for each facility type. Construction costs are deducted
 > immediately. The run reports an operating-cost estimate for the horizon, but the playable
-> game **does not accrue or deduct operating cost during playback**, and it has **no
+> simulator **does not accrue or deduct operating cost during playback**, and it has **no
 > revenue, fares, charges, financing or profit**. All values in
 > [`data/config/facility_catalog.json`](../data/config/facility_catalog.json) are explicit
 > synthetic assumptions, not airport observations.
 
 This is a deliberate abstraction: it makes the trade-off between capacity and cost visible
 without pretending to reproduce an airport's accounts. The scenario-specific numbers and
-their status are in [“The First Wave”](IDEAL_SCENARIO.md).
+their status are in [“The First Wave”](RESEARCH_WORKSTATION.md).
 
 ## 4. Codes, flights, borders and time
 
@@ -189,7 +189,7 @@ their status are in [“The First Wave”](IDEAL_SCENARIO.md).
 Domestic flights normally stay within one state; international flights cross a border and
 involve immigration, customs and sometimes health or agricultural controls. The terminal
 consequences differ: international departures often need passport control, larger
-baggage-hall and arrival areas, and different gate separation. The game uses the labels
+baggage-hall and arrival areas, and different gate separation. The model uses the labels
 “domestic” and “international” in its synthetic route data, but its terminal process does
 **not** include border control, customs or separate terminals. A passenger's route code is
 only an identifier for matching demand to flights.
@@ -200,7 +200,7 @@ Schedules are published in local time for passengers, while operational coordina
 uses UTC to avoid ambiguity. A time without a zone is not a complete aviation timestamp.
 Civil offsets and daylight-saving changes are maintained in the
 [IANA time-zone database](https://www.iana.org/time-zones). This project stores
-timezone-aware ISO 8601 timestamps, and the `/ideal` schedule uses one scenario clock
+timezone-aware ISO 8601 timestamps, and the `ideal_morning` schedule uses one scenario clock
 (offset `+00:00`) without a daylight-saving transition.
 
 ### Departure time is not takeoff time
@@ -223,7 +223,7 @@ gate-occupancy interval, but no pushback, taxi, runway queue or takeoff.
 | Slots constrain congested airports | No slots; flights are simply scheduled. |
 | Safety is managed through SMS and regulation | Not modelled; no safety, incident or compliance behaviour. |
 
-For the passenger-processing chain that the game **does** model, continue to
+For the passenger-processing chain that the simulator **does** model, continue to
 [How an airport works](AIRPORT_OPERATIONS.md).
 
 Back to: [Documentation index](README.md) · Next: [How an airport works](AIRPORT_OPERATIONS.md)

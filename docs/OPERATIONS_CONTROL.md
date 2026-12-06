@@ -2,7 +2,7 @@
 
 An airport operations manager is a coordinator, not a queuing theorist. The job is to keep
 the day safe and moving while balancing passenger service, cost and the reliability of the
-next wave. This page describes the perspective the `/ideal` player is asked to take.
+next wave. This page describes the perspective the research workstation models.
 
 ## 1. What a shift team watches
 
@@ -18,7 +18,7 @@ next wave. This page describes the perspective the `/ideal` player is asked to t
 
 A real control room also watches aircraft turnarounds, stand conflicts, baggage system
 alarms, immigration queues, weather, runway configuration, staff availability and
-connectors. These are outside the model; do not infer them from the game's dashboard.
+connectors. These are outside the model; do not infer them from the workstation dashboard.
 
 ## 2. Decisions and trade-offs
 
@@ -34,7 +34,7 @@ Operations decisions are usually about allocating scarce capacity under uncertai
 - **Accept a queue or add cost?** Some waiting is normal; the question is whether it causes
   missed boarding or unsafe crowding.
 
-The game's objectives reflect this trade-off: board passengers, keep mean wait under a
+The scenario's objectives reflect this trade-off: board passengers, keep mean wait under a
 target, and stay within capital. It does not model staff scheduling, service-level
 contracts, safety limits or airline penalties.
 
@@ -85,7 +85,7 @@ The simulator is a **decision laboratory for a synthetic model**, not a training
 simulator certified for operational use. Its results cannot justify staffing, investment,
 safety or flight-planning decisions at a real airport.
 
-## 5. Reading a shift in `/ideal`
+## 5. Reading a shift in `ideal_morning`
 
 The player starts at 05:30 with a fixed terminal and eight fictional departures. The
 interesting decisions are not “build everything”; they are:
@@ -97,8 +97,8 @@ interesting decisions are not “build everything”; they are:
 - whether the plan still works when the morning peak arrives.
 
 The briefing's story beats are narrative anchors. Only the scenario inputs, facility
-catalog and engine rules affect the result. The [scenario guide](IDEAL_SCENARIO.md) separates
+catalog and engine rules affect the result. The [research workstation guide](RESEARCH_WORKSTATION.md) separates
 those categories in detail.
 
 Back to: [How an airport works](AIRPORT_OPERATIONS.md) · Next:
-[Operations research behind the game](OPERATIONS_RESEARCH.md)
+[Operations research behind the simulator](OPERATIONS_RESEARCH.md)

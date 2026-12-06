@@ -174,8 +174,8 @@ def test_optimisation_job_lifecycle_and_materialisation(client):
     assert materialised.json()["kpis"]["admitted"] > 0
 
 
-def test_existing_game_api_is_unchanged(client):
+def test_game_routes_are_removed(client):
     assert client.get("/api/health").json() == {"status": "ok"}
-    scenarios = client.get("/api/scenarios")
-    assert scenarios.status_code == 200
-    assert any(row.get("id") == "flight_normal" for row in scenarios.json())
+    assert client.get("/api/scenarios").status_code == 404
+    assert client.post("/api/games", json={}).status_code in {404, 405}
+    assert client.get("/ideal").status_code == 404

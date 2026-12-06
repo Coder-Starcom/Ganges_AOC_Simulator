@@ -1,4 +1,4 @@
-# Operations research behind the game
+# Operations research behind the simulator
 
 This page explains the mathematical ideas in plain language and identifies which ones the
 repository actually implements. It is not a derivation textbook. Where an equation is
@@ -24,12 +24,12 @@ check-in completions and security completions. Ties are resolved deterministical
 event priority and insertion order.
 
 The project's **clock** is separate from the event engine. Demand is generated in fixed
-5-minute steps; processing uses exact event timestamps. Starting a game computes the entire
+5-minute steps; processing uses exact event timestamps. Starting a run computes the entire
 eight-hour window once. The play/pause/advance controls then move a **playback clock** over
 the recorded timestamps. They do not re-run the simulation or change its result. This is why
 pausing cannot alter the outcome and why replaying the same scenario and seed is identical.
 
-This is a standard use of DES, but the playback layer is a game convenience, not a live
+This is a standard use of DES, but the replay layer is a presentation convenience, not a live
 airport feed. DES design and output analysis are standard topics in simulation textbooks;
 the project's own reproducibility evidence is in the tests and experiment records.
 
@@ -62,7 +62,7 @@ For a route \(r\), category \(c\) and step starting at hour \(h\), the code comp
 
 - **base_rate** is the route's synthetic daily request rate.
 - **share** is the category's proportion of demand.
-- **intensity** is the scenario knob (1.6 in `/ideal`).
+- **intensity** is the scenario knob (1.6 in `ideal_morning`).
 - **time-of-day** and **day-of-week multipliers** shape the wave; dividing by their means
   keeps the overall level comparable.
 - The multiplier is evaluated at the hour in which the step starts.
@@ -82,7 +82,7 @@ demand model does not verify a real schedule. Instead, a request's airport arriv
 
 clipped to \([-30, +20]\) minutes. Arrivals before the simulation start are clamped to the
 start; arrivals after the horizon are excluded and counted. This is an explicit project
-choice, not a claim about how early real passengers arrive. It also means the `/ideal`
+choice, not a claim about how early real passengers arrive. It also means the `ideal_morning`
 demand is not generated backwards from its flight schedule.
 
 ## 4. Queues and service
@@ -125,7 +125,7 @@ valid for an arbitrary transient peak
 ([Little, 1961](https://doi.org/10.1287/opre.9.3.383)). The simulator does **not** assume
 this relationship when computing metrics. It records exact queue states and timestamps,
 then reports time-weighted queue length and observed waits. Little's law is useful for
-sanity-checking intuition, not for deriving the game's results.
+sanity-checking intuition, not for deriving the simulator's results.
 
 ### Blocking
 
@@ -147,7 +147,7 @@ Gate allocation is a deterministic rule, not an optimiser:
 3. if none is free, leave the flight unallocated.
 
 Intervals are half-open, so touching endpoints do not conflict. Gate occupancy is
-configured per scenario (50 minutes before to 20 minutes after departure in `/ideal`).
+configured per scenario (50 minutes before to 20 minutes after departure in `ideal_morning`).
 
 Boarding matches a post-security passenger to a flight only if:
 
@@ -191,7 +191,7 @@ The objective deliberately excludes revenue because the engine has none.
 The solver uses **beam search** over engine-validated actions: construct one unit of a
 facility type or upgrade one eligible unit. Each candidate is realised through the
 infrastructure manager, so budget, prerequisites and caps are enforced by the same code the
-game uses. The search keeps a small number of best plans per depth and stops at a maximum
+simulator uses. The search keeps a small number of best plans per depth and stops at a maximum
 depth. It is heuristic; there is no global-optimality guarantee.
 
 Baselines are:
@@ -243,4 +243,4 @@ The [research and limitations](RESEARCH_AND_LIMITATIONS.md) page summarises the 
 experiments and these boundaries.
 
 Back to: [The operations-control view](OPERATIONS_CONTROL.md) · Next:
-[“The First Wave” scenario](IDEAL_SCENARIO.md)
+[the research workstation guide](RESEARCH_WORKSTATION.md)

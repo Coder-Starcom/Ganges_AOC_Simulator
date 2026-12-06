@@ -51,7 +51,7 @@ airside components; passenger processing and level-of-service concepts. Used in
 [How an airport works](AIRPORT_OPERATIONS.md) and
 [The operations-control view](OPERATIONS_CONTROL.md).
 
-**Use limits.** A planning guide, not a source for this game's facility counts, costs or
+**Use limits.** A planning guide, not a source for the model's facility counts, costs or
 service times. It is also dated; current airport projects require current local standards
 and data.
 
@@ -81,7 +81,7 @@ the principles behind airport charges. Used in
 [Aviation and the airline business](AVIATION_INDUSTRY.md#3-airport-economics).
 
 **Use limits.** Guidance for states and airport operators, not a universal price list. No
-figure from it is used in the game.
+figure from it is used in the model.
 
 ### 5. ICAO policies on charges
 
@@ -92,7 +92,7 @@ Air Navigation Services*, Doc 9082, 10th edition, 2024.
 
 **What it supports.** The four charging principles — non-discrimination, cost-relatedness,
 transparency and consultation — and the building-block approach. Used only as context for
-why real airport economics is regulated and negotiated; the game has no charges.
+why real airport economics is regulated and negotiated; the simulator has no charges.
 
 ### 6. ACI airport economics
 
@@ -105,7 +105,7 @@ report states its financial data are primarily for 2021 and cover over 1,000 air
 revenue streams and that financial outcomes vary widely by size, ownership and region. Used
 in [Aviation and the airline business](AVIATION_INDUSTRY.md#3-airport-economics).
 
-**Use limits.** The data are historical and aggregate. No ACI aggregate is used as a game
+**Use limits.** The data are historical and aggregate. No ACI aggregate is used as model input
 parameter or as a current market forecast.
 
 ### 7. IATA air traffic metrics
@@ -180,15 +180,15 @@ edition, September 2026.
 
 **What it supports.** The distinction between ICAO four-letter location indicators and
 IATA three-letter airport/city codes. Used in
-[Aviation and the airline business](AVIATION_INDUSTRY.md). The game uses three-letter codes.
+[Aviation and the airline business](AVIATION_INDUSTRY.md). The model uses three-letter codes.
 
 ## What is deliberately not cited
 
 - **Exact construction, staffing, security or operating costs for a real airport.** These
   are site-specific and commercially sensitive. The guides explain cost drivers and
-  estimation methods instead. The game's catalogue values are synthetic and are not
+  estimation methods instead. The model's catalogue values are synthetic and are not
   presented as estimates of any real facility.
-- **Route demand or profitability for the eight `/ideal` destinations.** No reliable public
+- **Route demand or profitability for the eight `ideal_morning` destinations.** No reliable public
   figure was established for these specific city pairs, and the scenario is fictional.
 - **Current traffic, delay or financial statistics.** The project does not use them, and
   citing them would not make the synthetic model calibrated.

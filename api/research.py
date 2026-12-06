@@ -1,6 +1,6 @@
 """Additive research and digital-twin endpoints.
 
-These routes sit alongside the existing game API and never mutate game sessions.
+These routes form the research workstation API and never mutate stored runs.
 Simulation runs are batch-completed before they are returned; optimisation runs
 in a single background worker and is polled.
 """

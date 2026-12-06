@@ -1384,3 +1384,50 @@ Also:
 - Completed the in-app API table (`catalog`, experiment detail, optimisation list).
 - Documented that the deployed dashboard still needs a static rebuild to receive
   the API fix; no production change was made.
+
+## Game cleanup — 2026-12-06
+
+### Removed (game-only)
+
+- `api/sessions.py` — in-memory game session manager.
+- Game routes and models in `api/app.py` (`/api/games*`, `/api/scenarios`,
+  `/ws/games/*`, `/ideal`) plus their imports and handlers. `/api/health`, CORS,
+  gzip, the research router and static frontend mounting remain.
+- `docs/GAME.md`, `docs/IDEAL_SCENARIO.md`, `docs/SYSTEM_GUIDE.md`,
+  `docs/PERSISTENCE.md`, `docs/AUTH.md` — retired game interface, story route,
+  game-flow guide and unimplemented game proposals.
+- `scripts/smoke_game.py`.
+- `tests/api/test_game_api.py`, `tests/api/test_ideal_scenario.py`,
+  `tests/api/test_session_units.py`.
+
+### Updated
+
+- `tests/api/test_research_api.py` now asserts the game routes are absent while
+  health and all research routes still work.
+- `docs/API.md` rewritten as the research API reference.
+- README, architecture, deployment, aviation/glossary/reference docs and the
+  in-app documentation no longer describe a playable game or retain dead links.
+- Frontend package renamed to `ganges-aoc-workstation`; page title and Render
+  comment updated.
+- `docs/README.md` rebuilt around the research workstation and current guides.
+
+### Deliberately retained
+
+- `simulation/`, `optimisation/`, `experiments/`, `visualisation/`, scenarios,
+  facilities catalogue, research API, tests and committed experiment artefacts.
+- `render.yaml` and deployment configuration.
+- `legacy/aoc/` and Streamlit `app.py`: the separate airline booking/economics
+  dashboard, not the airport game; still documented as a legacy application.
+- `docs/AUDIT.md` and `docs/MIGRATION_MAP.md` as historical records; their old
+  game references are not runtime links.
+
+### Verification
+
+- `.venv/Scripts/python.exe -m pytest tests/api -q` → **13 passed**.
+- Full backend suite after cleanup → **354 passed** (20 tests removed with the
+  retired game adapter).
+- `npm test` → **22 passed**; `npm run typecheck` and `npm run build` passed.
+- Local docs link check found no broken local links (three false positives were
+  URLs split across lines).
+- Cleanup does not touch engine behaviour, scenarios, optimisation, experiment
+  artefacts, research endpoints or deployment files beyond comments.
